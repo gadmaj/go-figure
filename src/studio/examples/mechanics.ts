@@ -89,10 +89,10 @@ tell("range", vx * T, "m, height", vy * vy / (2 * g), "m, time", T, "s");`),
 const r = 1.5, L = 4.6, O = [-4.2, 0], at = a => { const A = polar(O, r, a); return [A, [A[0] + sqrt(L * L - A[1] * A[1]), 0]]; };
 await motion(3, t => {
   const a = 50 + 360 * t, [A, B] = at(a);
-  circle(O, r, {color: "muted", dash: true, width: 2}); line([O[0], 0], [6.2, 0], {color: "muted", width: 2, dash: true});
-  hatch([0, -0.72], [5, -0.72], {side: "down"}); hatch([0, 0.72], [5, 0.72], {side: "up"});
-  line(O, A, {width: 7, color: "yellow", label: "r"}); line(A, B, {width: 6, color: "blue", label: "l"});
-  rect([B[0] + 0.3, 0], 1.5, 1.3, {fill: "#333333", fillOpacity: 1, z: -1}); for (const p of [O, A, B]) dot(p, {color: "white"});
+  circle(O, r, {color: "muted", dash: true, width: 2}); line([O[0], 0], [4, 0], {color: "muted", width: 2, dash: true});
+  hatch([-1.45, -0.82], [3.2, -0.82], {side: "down"}); hatch([-1.45, 0.82], [3.2, 0.82], {side: "up"});
+  line(O, A, {width: 7, color: "yellow", label: "r"}); line(A, B, {width: 6, color: "blue", label: "l", side: "down"});
+  rect([B[0] + 0.3, 0], 1.5, 1.5, {fill: "#333333", fillOpacity: 1, z: -1}); for (const p of [O, A, B]) dot(p, {color: "white"});
   angle(O, [0, 0], A, "\\theta", {r: 0.6});
 });
 moment(O, {r: 2, color: "green", label: "\\omega", side: "up"});`),

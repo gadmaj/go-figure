@@ -4,7 +4,7 @@ import type { Example } from "../studio/examples/types.ts";
 import type { Entry } from "./catalogue.ts";
 export interface Brief { brief: string; question: string; hide?: string }
 /** What the stronger model saw in a figure the learner already has. */
-export interface Plan { outline: string; keep: string[]; remove: string[]; examples: string[]; box?: [number, number, number, number] }
+export interface Plan { outline: string; keep: string[]; remove: string[]; examples: string[]; box?: [number, number, number, number]; /** The text of the problem, for the tutor. */ problem?: string }
 export interface Used { title: string; code: string }
 const want = (b: Brief) => `Figure wanted:\n${b.brief}\n\nThe question the learner will answer with it:\n${b.question}\n\nMust not be visible, because it gives the answer away:\n${b.hide?.trim() || "the answer to the question"}`;
 const list = (items: string[]) => items.map(x => `- ${x}`).join("\n");
@@ -12,12 +12,13 @@ const list = (items: string[]) => items.map(x => `- ${x}`).join("\n");
 /** Step 1, only when there is an original: a strong model looks at it and plans the redrawing. */
 export const ANALYST = `You prepare the redrawing of a figure from a learner's own material, such as a problem sheet, slides or a book. Another model draws it from your notes without much thought of its own, so be exact.
 Look at the original and find the figure that belongs to the question. Other figures and problems on the page do not matter. Then reply with one JSON object and nothing else:
-{"found": true, "box": [left, top, right, bottom], "keep": ["..."], "remove": ["..."], "outline": "...", "examples": ["id"]}
+{"found": true, "box": [left, top, right, bottom], "keep": ["..."], "remove": ["..."], "outline": "...", "examples": ["id"], "problem": "..."}
 - box: where the figure is in the picture, as fractions from 0 to 1.
 - keep: every item in the original that must be in the new figure, one by one: each body, support, line, arrow with its direction, axis with its range and units, curve with the points it passes through, label, number, unit and symbol. Copy names, numbers and symbols exactly. Keep everything that helps the learner, even if the question does not mention it.
 - remove: only items that state or give away the answer, such as a solution written on the sheet or an answer marked on the figure. Usually this is empty. Removing helpful context is a mistake.
 - outline: how to draw it, in a few sentences: the layout, proportions and angles, and where things sit relative to each other. Describe the meaning, not the scan: leave out stains, skew, handwriting style and cut-off neighbours. If part of it cannot be read, say what it must be from the problem text. Do not invent values.
 - examples: up to 3 ids from the list that show a similar drawing, best first. Use [] if none is close.
+- problem: the text of this problem, copied word for word with its given values. Leave out every solution, result or note that was added to it. Use "" if there is no text.
 Reply {"found": false} if the picture has no figure for this question.`;
 export const analysisRequest = (b: Brief, where: string, examples: readonly Example[], text = "") => `${want(b)}\n\nThe picture is ${where}${text.trim() ? `\n\nText on that page, for exact numbers and names:\n${text.trim().slice(0, 3500)}` : ""}\n\nExamples the drawing model can be shown:\n${examples.map(e => `${e.id}: ${e.title}`).join("\n")}`;
 
@@ -62,7 +63,7 @@ export const pickRequest = (b: Brief, items: { caption: string; text: string; fi
 export const tutorInstructions = (notes: NoteInfo[]) => `## go figure! (questions with a figure)
 When a question needs a diagram, graph or picture, the learner must see it together with the question. Figures from the visual tool only arrive after the open question is answered, so do not use visual for a figure that a question depends on. Instead:
 1. Call go_figure_prepare with a short brief, the question you plan to ask, and what the figure must not give away. In the brief, name the subject and every value, name and direction the figure needs. Any subject works: go figure! draws a new figure for each request. It takes up to two minutes and the lesson waits.
-   If the question comes from a file the learner gave you and has a diagram there, pass \`source\` with the file's full path, the page, and which figure it is (for example "Problem 7"). Never describe a diagram you cannot see clearly, and never show a screenshot: go figure! reads the page and draws a clean copy with the same content.
+   If the question comes from a file the learner gave you and has a diagram there, pass \`source\` with the file, the page if you know it, and which figure it is (for example "Problem 7"). go figure! can also read the learner's course folders, which you may not be able to see. When the learner names a file that you cannot find, do not ask for it: pass its name, and say in the brief which problem they mean. The result gives you the text of the problem. Never describe a diagram you cannot see clearly, and never show a screenshot: go figure! reads the page and draws a clean copy with the same content.
 2. Look at the returned figure. Write the question and its answer from what the figure actually shows. If the result lists parts that are not drawn, say them in the question when the learner needs them. Use the computed facts in the result for the correct answer and for numbers, and do not put them in the question when they give it away.
 3. Ask with the go_figure_* question tool for multiple choice or a written answer, passing the figureId. Add the notes it should offer (see below).
 If it returns no figure, the reason is in the result. If you can ask about the same idea with a simpler figure, try once more. Otherwise ask a question that works without one. Do not describe a missing figure.

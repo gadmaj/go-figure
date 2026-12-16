@@ -34,6 +34,12 @@ ax.vline(tp, {to: y(tp)}); ax.dot(tp, y(tp)); doubleArrow(ax.at(tp, 1), ax.at(tp
 const mag = w => 20 * log10(50 / (w * hypot(1, w) * hypot(10, w))), ph = w => -90 - deg(atan(w)) - deg(atan(w / 10)); const wc = root(mag, 0.1, 20), wp = root(w => ph(w) + 180, 0.5, 50);
 const a = axes({x: [0.1, 100], y: [-80, 60, 20], logX: true, box: [-5, 0.4, 11, 3.2], xLabel: "", yLabel: "gain (dB)"}), b = axes({x: [0.1, 100], y: [-270, -90, 45], logX: true, box: [-5, -3.2, 11, 3], xLabel: "$\\omega$ (rad/s)", yLabel: "phase (deg)"});
 a.plot(mag, {color: "blue"}); a.hline(0, {color: "muted"}); b.plot(ph, {color: "orange"}); b.hline(-180, {color: "muted"}); a.dot(wc, 0); b.dot(wp, -180, {color: "red"}); a.vline(wc, {color: "yellow"}); b.vline(wc, {color: "yellow"}); tell("gain crossover", wc, "rad/s, phase margin", 180 + ph(wc), "deg, gain margin", -mag(wp), "dB");`),
+  example("bode-asymptotes", "Bode magnitude of a first-order system with its straight-line approximation", "controls frequency response bode gain magnitude asymptote straight-line approximation corner break frequency transfer function decibel decade low-pass filter", String.raw`
+// G(s) = 40 / (s + 4). The approximation comes from the same numbers: flat up to the corner, then -20 dB for each decade
+const K = 40, p = 4, exact = w => 20 * log10(K / hypot(p, w)), straight = w => 20 * log10(K / max(p, w));
+const ax = axes({x: [0.1, 1000], y: [-40, 30, 10], logX: true, xLabel: "$\\omega$ (rad/s)", yLabel: "gain (dB)"});
+ax.plot(straight, {color: "yellow", dash: true, width: 3}); ax.plot(exact, {color: "blue"}); ax.hline(0, {color: "muted"});
+ax.legend([["exact", "blue"], ["straight-line approximation", "yellow"]], "up-right"); tell("low-frequency gain", exact(0), "dB, corner", p, "rad/s, exact gain there", exact(p), "dB");`),
   example("root-locus", "Root locus of a third-order system", "controls root locus poles zeros stability gain breakaway asymptotes closed loop", String.raw`
 // Poles of s(s+2)(s+4) + K = 0: one real root by bisection, the pair from the remaining quadratic
 const pairs = K => { const r = root(s => s * (s + 2) * (s + 4) + K, -14, -4 + 1e-9), b = 6 + r, c = 8 + r * b, d = b * b / 4 - c; return [r, -b / 2, d]; };

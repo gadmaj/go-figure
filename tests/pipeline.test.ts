@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { builtin } from "../src/server/catalogue.ts";
 import { choosePage, findOriginal } from "../src/server/original.ts";
 import { json, makeFigure, reply, type Candidate, type Deps, type Message, type Original } from "../src/server/pipeline.ts";
@@ -31,12 +32,12 @@ test("parts that are not drawn go to the checker and the tutor", async () => { c
 test("skipping stops at once", async () => { const stop = new AbortController(), r = rig([], { ask: async () => { stop.abort(); throw new Error("stopped"); } }); await assert.rejects(r.run(stop.signal)); });
 test("figures from the same part of the course are offered for rework", async () => { const r = rig([code(), OK], { shelf: () => [{ title: "Earlier incline", code: "incline(20)" }] }); await r.run(); assert.match(r.asked[0]!.last.text, /already used[\s\S]*Earlier incline[\s\S]*incline\(20\)/); });
 
-const PLAN = JSON.stringify({ found: true, box: [0.1, 0.2, 0.6, 0.5], keep: ["5 kg block", "30 degree angle"], remove: ["the friction arrow drawn in pencil"], outline: "Block halfway up the slope.", examples: ["simply-supported-beam"] });
+const PLAN = JSON.stringify({ found: true, box: [0.1, 0.2, 0.6, 0.5], keep: ["5 kg block", "30 degree angle"], remove: ["the friction arrow drawn in pencil"], outline: "Block halfway up the slope.", examples: ["simply-supported-beam"], problem: "7. A 5 kg block rests on a slope. Which way does friction act?" });
 const original = (): Original & { cropped: unknown[] } => { const cropped: unknown[] = []; return { cropped, ref: { file: "sheet.pdf", path: "/sheet.pdf", page: 2, caption: "Problem 7", kind: "diagram" }, where: "page 2", text: "7. A 5 kg block", photo: false, png: async () => page, crop: async b => { cropped.push(b); return part; } }; };
 test("a figure from the learner's sheet is read, redrawn and compared, never shown as it is", async () => {
   const o = original(), r = rig([PLAN, code(), OK], { original: o }), out = await r.run(); assert.ok(out.ok); assert.deepEqual(names(out), ["analyse", "draw", "review"]); assert.deepEqual(r.asked.map(a => a.who), ["analyst", "drawer", "reviewer"]); assert.deepEqual(o.cropped, [[0.1, 0.2, 0.6, 0.5]]);
   assert.equal(r.asked[0]!.last.png, page); assert.match(r.asked[0]!.last.text, /A 5 kg block/); assert.equal(r.asked[1]!.last.png, part, "the drawer sees the cut-out"); assert.match(r.asked[1]!.last.text, /Must be in it:\n- 5 kg block\n- 30 degree angle\nLeave out[^\n]*\n- the friction arrow/); assert.deepEqual(r.asked[2]!.last.png, [part, png], "the checker compares both"); assert.match(r.asked[2]!.last.text, /item by item/);
-  assert.equal(out.picture.png, png, "the learner gets the new drawing"); assert.equal(out.source?.file, "sheet.pdf"); assert.ok(!out.photo); assert.ok(r.stages.includes("reading"));
+  assert.equal(out.picture.png, png, "the learner gets the new drawing"); assert.match(out.problem!, /Which way does friction act/); assert.equal(out.source?.file, "sheet.pdf"); assert.ok(!out.photo); assert.ok(r.stages.includes("reading"));
 });
 test("a drawing model without sight gets the plan but no picture", async () => { const r = rig([PLAN, code(), OK], { original: original(), drawerSees: false }); await r.run(); assert.equal(r.asked[1]!.last.png, undefined); assert.match(r.asked[1]!.last.text, /5 kg block/); });
 test("a page without the figure gives a clear reason", async () => { const out = await rig(['{"found":false}'], { original: original() }).run(); assert.ok(!out.ok); assert.match(out.reason, /has no figure for this question/); });
@@ -48,5 +49,10 @@ test("a match in the course files is redrawn, a photograph is kept, and neither 
 });
 test("the page of a problem is found by its number or its words", async () => {
   const texts = ["Problem 1 A beam", "Problem 7. A block on an incline", "Problem 17 A pump", ""]; assert.equal(choosePage(texts, "Problem 7", "block"), 2); assert.equal(choosePage(texts, "", "the pump curve"), 3); assert.throws(() => choosePage(texts, "", "zebra"), /which page/); assert.equal(choosePage([""], "", ""), 1);
-  const pdf = { pages: async () => texts, crop: async () => page }; await assert.rejects(findOriginal({ file: "relative.pdf" }, "", pdf), /full path/); await assert.rejects(findOriginal({ file: "/nowhere/x.pdf" }, "", pdf), /not found/); await assert.rejects(findOriginal({ file: import.meta.filename }, "", pdf), /must be a PDF or a picture/);
+  const pdf = { pages: async () => texts, crop: async () => page }; await assert.rejects(findOriginal({ file: "relative.pdf" }, "", pdf), /not found.*full path/); await assert.rejects(findOriginal({ file: "/nowhere/x.pdf" }, "", pdf), /not found/); await assert.rejects(findOriginal({ file: import.meta.filename }, "", pdf), /must be a PDF or a picture/);
+});
+test("a file in the course folders is found by its name", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "course-")), put = (f: string) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), "x"); return path.join(root, f); }, sheet = put("week 1/Problem_Sheet 3.png"), a = put("week 1/quiz.png"), b = put("week 2/quiz.png"), files = async () => [sheet, a, b], pdf = { pages: async () => [""], crop: async () => page };
+  const find = async (file: string) => (await findOriginal({ file }, "", pdf, files)).ref.path; assert.equal(await find("Problem_Sheet 3.png"), sheet); assert.equal(await find("problem sheet 3"), sheet); assert.equal(await find("/wrong/place/Problem_Sheet 3.png"), sheet); assert.equal(await find("week 2/quiz.png"), b);
+  await assert.rejects(find("quiz.png"), /Several files[\s\S]*week 1[\s\S]*week 2/); await assert.rejects(find("problem sheet 4.png"), /not found[\s\S]*Problem_Sheet 3\.png/); await assert.rejects(find("zebra.png"), /not found/);
 });

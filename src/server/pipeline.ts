@@ -32,7 +32,7 @@ export interface Deps {
   progress(stage: Progress["stage"], note?: string): void;
 }
 export interface Made { code: string; alt: string; drawing: Drawing }
-export type Outcome = { ok: true; picture: { svg?: string; png: Uint8Array }; made?: Made; entry?: Entry; values?: unknown; leftOut: string[]; source?: SourceRef; photo?: boolean; steps: Step[] } | { ok: false; reason: string; steps: Step[] };
+export type Outcome = { ok: true; picture: { svg?: string; png: Uint8Array }; made?: Made; entry?: Entry; values?: unknown; leftOut: string[]; source?: SourceRef; photo?: boolean; /** What the file says the problem is. */ problem?: string; steps: Step[] } | { ok: false; reason: string; steps: Step[] };
 
 /** First JSON object in a reply, allowing for code fences and stray words. */
 export function json(text: string): Record<string, unknown> {
@@ -55,7 +55,7 @@ const texts = (v: unknown, count: number, size: number) => Array.isArray(v) ? v.
 function plan(r: Record<string, unknown>): Plan | undefined {
   const keep = texts(r.keep, 40, 300), outline = typeof r.outline === "string" ? r.outline.slice(0, 3000) : ""; if (r.found === false || !outline && !keep.length) return;
   const b = Array.isArray(r.box) && r.box.length === 4 && r.box.every(v => typeof v === "number" && v >= 0 && v <= 1) ? r.box as Plan["box"] : undefined;
-  return { outline, keep, remove: texts(r.remove, 12, 300), examples: texts(r.examples, 3, 80), box: b && b[2] - b[0] > 0.05 && b[3] - b[1] > 0.03 ? b : undefined };
+  return { outline, keep, remove: texts(r.remove, 12, 300), examples: texts(r.examples, 3, 80), box: b && b[2] - b[0] > 0.05 && b[3] - b[1] > 0.03 ? b : undefined, problem: typeof r.problem === "string" ? r.problem.trim().slice(0, 2000) : "" };
 }
 
 export async function makeFigure(brief: Brief, deps: Deps, signal: AbortSignal): Promise<Outcome> {
@@ -113,7 +113,7 @@ export async function makeFigure(brief: Brief, deps: Deps, signal: AbortSignal):
   for (const [who, name] of [["drawer", "draw"], ["drawer", "redraw"], ["reviewer", "correct"]] as const) {
     if (name !== "draw") deps.progress("fixing");
     const drawn = await draw(who, name); if (typeof drawn === "string") { note(drawn); rejected ||= drawn; continue; }
-    deps.progress("reviewing"); const png = drawn.picture.png, found = await review(before ? [before, png] : png, { plan: design, leftOut: drawn.leftOut, layout: drawn.layout, facts: drawn.made?.drawing.notes }); if (!found.length) return { ok: true, ...drawn, steps }; rejected = found.join(" ").slice(0, 600);
+    deps.progress("reviewing"); const png = drawn.picture.png, found = await review(before ? [before, png] : png, { plan: design, leftOut: drawn.leftOut, layout: drawn.layout, facts: drawn.made?.drawing.notes }); if (!found.length) return { ok: true, ...drawn, problem: design?.problem || undefined, steps }; rejected = found.join(" ").slice(0, 600);
     talk.push({ role: "user", text: fixRequest(found) });
   }
   return stop(`The figure did not pass review: ${rejected}`);

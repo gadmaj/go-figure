@@ -5,12 +5,14 @@ import * as mupdf from "mupdf";
 import { boot, delay, until } from "./host.mjs";
 const shots = process.env.SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
 const all = m => typeof m.content === "string" ? m.content : JSON.stringify(m.content), phase = { review: "ok", slow: 0 };
-const ALT = "ALT: A cooling curve.", WAVE = `const k = param("wave number", 1, {min: 0.5, max: 3, step: 0.1});
-const ax = axes({x: [0, 10], y: [-1.5, 1.5], xLabel: "x", yLabel: "y"});
-await motion(2, t => { ax.plot(x => sin(k * x - 2 * PI * t), {color: "yellow"}); ax.dot(5, sin(k * 5 - 2 * PI * t), {label: "P"}); });`;
-const PHASES = `const ax = axes({x: [0, 100], y: [0, 350], xLabel: "wt% Sn", yLabel: "T (°C)"});
-const T = param("temperature", 150, {min: 100, max: 180, step: 5});
-ax.path([[0, 327], [61.9, 183], [100, 232]], {color: "yellow"}); ax.hline(183, {color: "muted"}); ax.dot(40, T, {label: "alloy 1"});`;
+const ALT = "ALT: A figure for the question.", WAVE = String.raw`const n = param("rectangles", 6, {min: 1, max: 24, step: 1}), f = x => 1 + x * x / 4, w = 3 / round(n);
+const ax = axes({x: [0, 5, 1], y: [0, 8, 2], xLabel: "x", yLabel: "f(x)"});
+await motion(2, t => { for (let i = 0; i < round(n) * t - 1e-9; i++) { const x = 1 + i * w; ax.region([[x, 0], [x, f(x)], [x + w, f(x)], [x + w, 0]], {color: "blue", fill: "blue", fillOpacity: 0.35}); } ax.plot(f, {color: "yellow"}); });`;
+const PHASES = String.raw`const E = [61.9, 183], A = [0, 327], B = [100, 232], a = [18.3, 183], b = [97.8, 183], T = param("temperature", 150, {min: 20, max: 180, step: 5});
+const ax = axes({x: [0, 100, 20], y: [0, 350, 50], xLabel: "composition (wt% Sn)", yLabel: "temperature (°C)", grid: false}); ax.line(a, b, {color: "white"});
+ax.curve([A, [33, 262], E], {smooth: true, color: "blue"}); ax.curve([E, [82, 210], B], {smooth: true, color: "blue"}); ax.curve([A, [11, 250], a], {smooth: true}); ax.curve([a, [9, 110], [2, 20]], {smooth: true}); ax.curve([B, [98.8, 208], b], {smooth: true}); ax.curve([b, [99.3, 90], [99.8, 20]], {smooth: true});
+for (const [t, x, y] of [["L", 60, 285], ["\\alpha", 6, 195], ["\\alpha + L", 27, 218], ["\\beta + L", 86, 198], ["\\alpha + \\beta", 62, 80]]) ax.tex(t, x, y);
+ax.dashed([40, 0], [40, T]); ax.dot(40, T, {label: "alloy 1", side: "right", color: "yellow"});`;
 const reply = code => `${ALT}\n\`\`\`js\n${code}\n\`\`\``;
 function respond(input) {
   const system = all(input.messages[0]), last = input.messages.at(-1), pictures = JSON.stringify(last.content).match(/"image_url":/g)?.length ?? 0;
@@ -23,7 +25,7 @@ function respond(input) {
   const asked = (since.match(/"name":"go_figure_(choice|written)_question"/g) ?? []).length, reminded = since.includes("You prepared fig-");
   if (id && (!asked || asked === 1 && reminded && !since.includes("plugin-question"))) return user.includes("WRITTEN") ? { name: "go_figure_written_question", input: { type: "predict", nodeId: "node", question: "Is this sum larger or smaller than the integral, and why?", payload: { figureId: id, notes: ["periodic-table", "right-hand-rule", "complex-numbers"] } } } : { name: "go_figure_choice_question", input: { type: "predict", nodeId: "node", question: "Which phases are present in **alloy 1** at $150\\,^\\circ$C?", payload: { /* forgotten on the first try, as real tutors do */ ...(asked ? { figureId: id } : {}), options: ["Liquid only", "$\\alpha + \\beta$", "$\\alpha$ only", "$\\beta + L$"], correctIndex: 1 } } };
   if (since.length > 2) return "Right. Here is why.";
-  if (user.includes("ASK")) return { name: "go_figure_prepare", input: { ...(user.includes("SHEET") ? { source: { file: `${app.scratch}/problems.pdf`, figure: "Problem 2" } } : {}), brief: "Lead-tin phase diagram with alloy 1 at 40 wt% Sn and 150 C, with the tie line and field labels.", question: "Which phases are present in alloy 1?", hide: "the phase compositions", section: "Phase diagrams" } };
+  if (user.includes("ASK")) return { name: "go_figure_prepare", input: { ...(user.includes("SHEET") ? { source: { file: `${app.scratch}/problems.pdf`, figure: "Problem 2" } } : {}), brief: user.includes("WRITTEN") ? "Riemann sum with 6 rectangles under a rising function" : user.includes("SHEET") ? "Block on a rough incline" : "Lead-tin phase diagram with alloy 1 at 40 wt% Sn and 150 C, with the tie line and field labels.", question: "Which phases are present in alloy 1?", hide: "the phase compositions", section: "Phase diagrams" } };
   return "Hello.";
 }
 const app = await boot({ respond, plugin: process.env.PLUGIN ?? "dist" });
