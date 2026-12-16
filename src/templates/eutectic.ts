@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { Canvas, COLORS, type Point } from "../draw/canvas.ts";
+import { COLORS, type Point } from "../draw/canvas.ts";
 import { Axes } from "../draw/axes.ts";
 import { words } from "../draw/tex.ts";
 import { template } from "./types.ts";
@@ -47,8 +47,8 @@ export const eutectic = template({
     if (!v.alloys[0]) return ["showTieLine needs an alloy."];
     return tieLine(v.alloys[0].composition, v.temperature) ? [] : ["The first alloy is in a single-phase field, so it has no tie line."];
   },
-  draw(v) {
-    const c = new Canvas(760, 520, "Pb–Sn phase diagram", `Lead-tin phase diagram with ${v.alloys.length} marked alloy point(s) at ${v.temperature} degrees Celsius.`);
+  describe: v => `Lead-tin phase diagram with ${v.alloys.length} marked alloy point(s) at ${v.temperature} degrees Celsius.`,
+  scene(c, v) {
     const ax = new Axes(c, { min: 0, max: 100, step: 20 }, { min: 0, max: 350, step: 50 });
     ax.frame(words("Composition (wt% Sn)"), "\\text{Temperature }(^\\circ\\text{C})", words("Pb–Sn phase diagram"));
     for (const curve of [liquidusLeft, liquidusRight]) c.curve(curve.map(p => ax.at(...p)), { width: 3 });
@@ -60,9 +60,9 @@ export const eutectic = template({
     if (tie) {
       c.line(ax.at(tie.ends[0], v.temperature), ax.at(tie.ends[1], v.temperature), { color: COLORS.red, width: 3.5 });
       for (const end of tie.ends) {
-        c.circle(ax.at(end, v.temperature), 5, COLORS.red);
+        c.dot(ax.at(end, v.temperature), 5, COLORS.red);
         if (!v.showEndValues) continue;
-        c.line(ax.at(end, v.temperature), ax.at(end, 0), { color: COLORS.red, width: 1.8, dash: "6 6" });
+        c.line(ax.at(end, v.temperature), ax.at(end, 0), { color: COLORS.red, width: 1.8, dash: [6, 6] });
         const right = end > 80, p = ax.at(end, 14);
         c.label(String(Math.round(end * 10) / 10), [p[0] + (right ? -8 : 8), p[1]], { size: 18, color: COLORS.red, anchor: right ? "end" : "start", halo: true });
       }
@@ -71,10 +71,9 @@ export const eutectic = template({
       const alloy = v.alloys[i];
       if (!alloy) return;
       const p = ax.at(alloy.composition, v.temperature);
-      c.line(p, ax.at(alloy.composition, 0), { color, width: 1.8, dash: "2 6" });
-      c.circle(p, 7, color);
+      c.line(p, ax.at(alloy.composition, 0), { color, width: 1.8, dash: [2, 6] });
+      c.dot(p, 7, color);
       c.label(words(alloy.name), [p[0], p[1] + 24], { size: 18, color, halo: true });
     });
-    return c.toString();
   },
 });
