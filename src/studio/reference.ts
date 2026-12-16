@@ -33,6 +33,7 @@ Blocks and networks: block("text",p,{w,h,round}) sumNode(p,["+","-"]) connect(a,
 ## Maths
 sin cos tan exp log sqrt abs min max PI rad(deg) linspace(a,b,n) sum mean variance ode((t,y)=>dy, y0, [t0,t1]) returns [{t,y}] root(f,a,b) integrate(f,a,b) derivative(f,x) solve(A,b) matmul eig2(M) choose(n,k) factorial gamma erf normalCdf normalQuantile pdf.normal(x,m,s) (also uniform exponential gamma beta weibull lognormal t chi2 f binomial poisson geometric) cdf(density,x,from) quantile(density,p) regression(points) kaplanMeier([[time,event]...]) random(seed) with .normal() .uniform()
 Compute positions and values with code. Never guess a number that can be computed.
+tell("RA =", RA, "kN") hands computed results to the tutor. It is not drawn and the learner does not see it.
 
 Steam tables (C, kPa, m3/kg, kJ/kg, kJ/kgK): water.state({p,T}) also {p,x} {T,x} {p,s} {p,h} gives {T,p,v,h,s,x}; water.dome("s","T") and water.isobar(p,"s","T",{from,to}) give points for ax.curve, with any pair of T p v h s.
 

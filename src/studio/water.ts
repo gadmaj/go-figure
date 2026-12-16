@@ -20,7 +20,7 @@ const along = (list: Water[], key: Key, v: number): Water | undefined => { for (
 function state(q: { p?: number; T?: number; x?: number; s?: number; h?: number; v?: number }): Water {
   if (q.x !== undefined) return wet(q.p !== undefined ? satP(q.p) : satT(q.T!), q.x); if (q.p === undefined) throw new Error("water.state() needs p with one of T, x, s, h or v, or T with x.");
   if (q.p < 22060) { const r = satP(q.p); if (q.T !== undefined) { if (q.T < r[0]!) { const l = wet(satT(q.T), 0); return { ...l, p: q.p, x: undefined }; } } else { const [k, i] = q.s !== undefined ? ["s", 6] as const : q.h !== undefined ? ["h", 4] as const : ["v", 2] as const, v = q[k]; if (v === undefined) throw new Error("water.state() needs a second property."); if (v <= r[i + 1]!) { if (v >= r[i]!) return wet(r, (v - r[i]!) / (r[i + 1]! - r[i]!)); const line = SAT.map(x => wet([...x], 0)), l = along(line, k, v); if (l) return { ...l, p: q.p, x: undefined }; } } }
-  const key: Key = q.T !== undefined ? "T" : q.s !== undefined ? "s" : q.h !== undefined ? "h" : "v", out = along(heated(q.p), key, q[key]!); if (!out) throw new Error("water.state(): that state is outside the steam table (up to 800 C and 25 MPa)."); return out;
+  const key: Key = q.T !== undefined ? "T" : q.s !== undefined ? "s" : q.h !== undefined ? "h" : "v", steam = heated(q.p), dry = q.p < 22060 ? wet(satP(q.p), 1) : undefined, out = along(dry ? [{ ...dry, x: undefined }, ...steam.filter(r => r.T > dry.T + 0.5)] : steam, key, q[key]!); if (!out) throw new Error("water.state(): that state is outside the steam table (up to 800 C and 25 MPa)."); return out;
 }
 type Any = "T" | "p" | "v" | "h" | "s";
 export const water = {
