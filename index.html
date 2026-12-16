@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>go figure! gallery</title>
+<meta name="description" content="The drawing examples, templates and notes in go figure!, a LearnHarness plugin.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23111'/><path d='M5 25Q12 2 17 16T28 8' fill='none' stroke='%23ff0' stroke-width='3'/></svg>">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <h1>go figure!</h1>
+  <p>New figures for <a href="https://github.com/amosblomqvist/learnharness">LearnHarness</a> questions. A model writes the drawing code for each question, a second model checks the picture, and you see it in the same card as the question. These are the examples and templates the model can start from.</p>
+  <p class="meta"><span id="count"></span> <a href="https://github.com/gadmaj/go-figure">Source on GitHub</a></p>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search figures" aria-label="Search figures">
+    <nav id="subjects" aria-label="Subjects"></nav>
+  </div>
+</header>
+<main id="gallery"></main>
+<p id="none" hidden>Nothing matches that search.</p>
+<dialog id="viewer" aria-labelledby="v-title">
+  <div class="bar"><h2 id="v-title"></h2><button id="close" type="button" aria-label="Close">Close</button></div>
+  <div id="stage"></div>
+  <div class="controls" id="controls"><button id="play" type="button">Play</button><input id="time" type="range" min="0" max="1000" aria-label="Position in the animation"></div>
+  <p id="v-use"></p>
+  <div id="sliders"></div>
+  <p id="v-error" role="status"></p>
+  <details><summary id="v-kind">Values the model fills in</summary><pre id="v-values"></pre></details>
+</dialog>
+<footer><p>Drawn by go figure! and played with <a href="https://github.com/maloyan/manim-web">manim-web</a>. Released under AGPL-3.0. <a href="THIRD-PARTY-LICENSES.txt">Third-party licences</a></p></footer>
+<script type="module" src="gallery.js"></script>
+</body>
+</html>
