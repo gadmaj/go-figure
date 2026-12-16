@@ -7,5 +7,6 @@ import { licences } from "../scripts/licences.mjs";
 const out = "site-dist"; fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(`${out}/stills`, { recursive: true });
 const r = await build({ ...common, entryPoints: ["site/gallery.ts"], outdir: out, format: "esm", splitting: true, chunkNames: "js/[name]-[hash]", metafile: true });
 execFileSync("npx", ["tsx", "tools/stills.ts", out], { stdio: "inherit" });
-for (const f of ["index.html", "site.css"]) fs.copyFileSync(`site/${f}`, `${out}/${f}`);
+execFileSync("npx", ["tsx", "tools/notes.ts", `${out}/notes.json`], { stdio: "inherit" });
+fs.copyFileSync("site/index.html", `${out}/index.html`); fs.writeFileSync(`${out}/site.css`, fs.readFileSync("site/site.css", "utf8") + fs.readFileSync("src/styles.css", "utf8").split("\n").filter(l => /^\.gf-(note-figure|pt|el|gap|alkali|nonmetal)/.test(l)).join("\n"));
 fs.copyFileSync("LICENSE", `${out}/LICENSE.txt`); fs.writeFileSync(`${out}/.nojekyll`, ""); fs.writeFileSync(`${out}/THIRD-PARTY-LICENSES.txt`, licences(process.cwd(), Object.keys(r.metafile.inputs)));

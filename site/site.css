@@ -29,7 +29,8 @@ dialog::backdrop { background: rgb(0 0 0 / .7); }
 #stage { position: relative; width: 100%; aspect-ratio: 760 / 520; margin: 12px 0; background: var(--paper); border-radius: 8px; overflow: hidden; }
 .gf-stage, .gf-labels { position: absolute; inset: 0; }
 .gf-labels { pointer-events: none; }
-.gf-stage canvas, .gf-labels svg { display: block; width: 100% !important; height: 100% !important; }
+.gf-labels > div { position: absolute; left: 0; top: 0; }
+.gf-stage canvas, .gf-labels > div > svg { display: block; width: 100% !important; height: 100% !important; overflow: visible; }
 #play { min-width: 76px; }
 #time { flex: 1; }
 input[type=range] { accent-color: var(--blue); }
@@ -42,3 +43,11 @@ input[type=range] { accent-color: var(--blue); }
 pre { overflow: auto; font-size: 13px; }
 footer { padding-top: 32px; padding-bottom: 32px; }
 [hidden] { display: none !important; }
+
+.about { color: var(--muted, #9a9a9a); margin: 0 0 1rem; }
+.note { border-bottom: 1px solid #333; }
+.note summary { padding: 0.75rem 0; cursor: pointer; font-weight: 600; }
+.note > div { padding: 0 0 1.25rem; max-width: 62rem; overflow-x: auto; line-height: 1.7; }
+.note table { border-collapse: collapse; margin: 0.5rem 0 1rem; }
+.note th, .note td { padding: 0.375rem 1rem 0.375rem 0; border-bottom: 1px solid #2c2c2c; text-align: left; }
+.note math { font-size: 1.05em; }

@@ -96,8 +96,13 @@ export class Canvas {
     }).join("");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(this.width)} ${n(this.height)}" width="${n(this.width)}" height="${n(this.height)}" role="img"><title>${attr(title)}</title><desc>${attr(description)}</desc><rect width="100%" height="100%" rx="10" fill="${COLORS.paper}"/>${body}</svg>`;
   }
-  /** Only the labels, for layering over a separately drawn figure. */
-  labelsSvg(): string {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(this.width)} ${n(this.height)}" aria-hidden="true">${this.shapes.map(s => s.kind === "label" ? labelSvg(s) : "").join("")}</svg>`;
+  /** The labels as separate boxes, for layering over a moving figure. Equal `key`s look the same, so a label can be moved without drawing it again. */
+  tags(): Tag[] {
+    return this.shapes.flatMap(s => {
+      if (s.kind !== "label") return []; const t = typeset(s.tex), w = t.width * s.size, h = t.height * s.size, x = s.anchor === "start" ? 0 : s.anchor === "end" ? -w : -w / 2, size = Math.round(s.size * 4) / 4;
+      return [{ key: `${size}|${s.halo}|${s.tex}`, x: s.at[0] + x - 4, y: s.at[1] - h / 2 - 3, width: w + 8, height: h + 6, pivot: [4 - x, h / 2 + 3] as Point, rotate: s.rotate, color: s.color, opacity: s.opacity,
+        svg: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(w + 8)} ${n(h + 6)}" aria-hidden="true">${s.halo ? `<rect width="100%" height="100%" rx="4" fill="${COLORS.paper}" fill-opacity="0.85"/>` : ""}<svg x="4" y="3" width="${n(w)}" height="${n(h)}" viewBox="${t.viewBox.join(" ")}" overflow="visible">${t.body}</svg></svg>` }];
+    });
   }
 }
+export interface Tag { key: string; x: number; y: number; width: number; height: number; /** Point to rotate about, inside the box. */ pivot: Point; rotate: number; color: string; opacity: number; svg(): string }

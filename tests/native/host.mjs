@@ -31,11 +31,15 @@ export async function boot({ plugin = "dist", respond, env = {}, models, keepHom
   });
   const mockPort = await listen(mock), hold = http.createServer(), port = await listen(hold); await new Promise(r => hold.close(r)); const base = `http://127.0.0.1:${port}`, log = fs.openSync(path.join(scratch, "server.log"), "w");
   const clean = { PATH: process.env.PATH, LANG: "en_US.UTF-8", HOME: keepHome ? process.env.HOME : home, USERPROFILE: home, TMPDIR: scratch, XDG_CONFIG_HOME: keepHome ? process.env.XDG_CONFIG_HOME : path.join(home, "config"), LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), NODE_ENV: "production", ...(models ? {} : { LH_IGNORE_ENV_KEYS: "1" }), ...env };
-  const child = spawn(process.env.LH_RUNTIME, [path.join(process.env.LH_STANDALONE, "server.js")], { cwd: process.env.LH_STANDALONE, env: { ...clean, ELECTRON_RUN_AS_NODE: "1", HOSTNAME: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", log, log] });
+  let child; const start = () => { child = spawn(process.env.LH_RUNTIME, [path.join(process.env.LH_STANDALONE, "server.js")], { cwd: process.env.LH_STANDALONE, env: { ...clean, ELECTRON_RUN_AS_NODE: "1", HOSTNAME: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", log, log] }); };
+  start();
+  // The server waits for open pages to disconnect, so do not wait long.
+  const stop = async () => { const old = child, gone = new Promise(r => old.once("exit", r)); if (old.exitCode !== null || old.signalCode) return; old.kill(); await Promise.race([gone, delay(1500)]); if (old.exitCode === null && !old.signalCode) { old.kill("SIGKILL"); await gone; } };
   const serverLog = () => fs.readFileSync(path.join(scratch, "server.log"), "utf8"); let browser; const app = {};
-  const close = async () => { await browser?.close().catch(() => {}); child.kill(); mock.close(); mock.closeAllConnections(); await delay(300); fs.rmSync(scratch, { recursive: true, force: true }); };
+  const close = async () => { await browser?.close().catch(() => {}); await stop(); mock.close(); mock.closeAllConnections(); await delay(300); fs.rmSync(scratch, { recursive: true, force: true }); };
+  const ready = () => until(async () => { if (child.exitCode !== null) throw new Error(serverLog().slice(-800)); return (await fetch(base)).status === 200; }, "the app server to start", 60);
   try {
-    await until(async () => { if (child.exitCode !== null) throw new Error(serverLog().slice(-800)); return (await fetch(base)).status === 200; }, "the app server to start", 60);
+    await ready();
     const api = async (url, method = "GET", body, headers = {}) => { const r = await fetch(base + url, { method, headers: { "content-type": "application/json", Origin: base, "Sec-Fetch-Site": "same-origin", ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), text = await r.text(); if (r.status >= 300) throw new Error(`${method} ${url}: ${r.status} ${text.slice(0, 400)}`); const value = text ? JSON.parse(text) : null; return Object.assign({ value }, { etag: r.headers.get("etag") }); };
     await api("/api/plugins", "PUT", { enabled: true });
     const enabled = (await api("/api/plugins/go-figure", "PUT", { enabled: true })).value.plugins.find(p => p.id === "go-figure"); if (enabled.status !== "active") throw new Error(`The plugin did not start: ${enabled.error}`);
@@ -48,6 +52,6 @@ export async function boot({ plugin = "dist", respond, env = {}, models, keepHom
       const errors = app.errors = [], outside = []; page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); }); await page.setRequestInterception(true);
       page.on("request", r => { const u = new URL(r.url()); if (/^(https?|wss?):$/.test(u.protocol) && u.origin !== base) { outside.push(r.url()); void r.abort(); } else void r.continue(); }); await page.goto(`${base}/chat/${CHAT}`, { waitUntil: "domcontentloaded" }); return { page, errors, outside };
     };
-    return Object.assign(app, { base, data, scratch, api, call, open, close, requests, serverLog, chat: async () => (await api(`/api/chats/${CHAT}`)).value });
+    return Object.assign(app, { base, data, scratch, api, call, open, close, requests, serverLog, restart: async () => { await stop(); start(); await ready(); }, chat: async () => (await api(`/api/chats/${CHAT}`)).value });
   } catch (error) { console.error(serverLog().slice(-1500)); await close(); throw error; }
 }

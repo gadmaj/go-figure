@@ -2,16 +2,13 @@
   "name": "go-figure",
   "version": "0.1.0",
   "description": "go figure! Checked figures inside LearnHarness question cards.",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "sheet": "tsx tools/sheet.ts",
-    "site": "node tools/site.mjs"
+    "site": "node tools/site.mjs",
+    "package": "npm run build && node scripts/package.mjs"
   },
   "repository": {
     "type": "git",

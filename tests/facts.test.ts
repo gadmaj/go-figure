@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { findTemplate } from "../src/templates/index.ts";
+import { facts, withFacts } from "../src/templates/facts.ts";
+test("every fact belongs to a template and reads its example", () => { for (const id of withFacts) { const t = findTemplate(id); assert.ok(t, id); const text = facts(id, t.example); assert.ok(text.length > 5, id); assert.doesNotMatch(text, /NaN|undefined|Infinity/, `${id}: ${text}`); } });
+test("facts are right", () => {
+  const has = (id: string, v: unknown, want: RegExp) => assert.match(facts(id, v), want);
+  // v along +x, B along -z: F = v × B points along +y.
+  has("charge-in-field", { field: "into the page", charge: "positive", velocity: 0 }, /points up\./); has("charge-in-field", { field: "into the page", charge: "negative", velocity: 0 }, /points down\./); has("charge-in-field", { field: "out of the page", charge: "positive", velocity: 90 }, /points right\./); has("charge-in-field", { field: "out of the page", charge: "negative", velocity: 180 }, /points down\./);
+  has("pb-sn-phase-diagram", { temperature: 150, alloys: [{ composition: 40, name: "A" }] }, /α \+ β: α at 11 wt% Sn, β at 99 wt% Sn; mass fractions α 0\.67, β 0\.33/); has("pb-sn-phase-diagram", { temperature: 250, alloys: [{ composition: 40, name: "A" }] }, /single-phase: L/); has("pb-sn-phase-diagram", { temperature: 200, alloys: [{ composition: 90, name: "A" }] }, /β \+ L: L at 7[34].*β at 98/);
+  has("iron-carbon-diagram", { alloy: { carbon: 0.4, temperature: 726 } }, /α \+ Fe3C: .*α 0\.94/); has("iron-carbon-diagram", { alloy: { carbon: 0.76, temperature: 900 } }, /only γ/); has("iron-carbon-diagram", { alloy: { carbon: 0.2, temperature: 780 } }, /α \+ γ/); has("iron-carbon-diagram", { alloy: { carbon: 3, temperature: 1200 } }, /γ \+ L/); has("iron-carbon-diagram", { alloy: { carbon: 1.5, temperature: 800 } }, /γ \+ Fe3C/);
+  has("thin-lens", { focalLength: 10, objectDistance: 30 }, /distance 15 \(real.*-0\.5 \(inverted\)/); has("thin-lens", { focalLength: 10, objectDistance: 6 }, /distance -15 \(virtual.*2\.5 \(upright\)/);
+  has("riemann-sum", { f: { type: "polynomial", coefficients: [0, 0, 1] }, a: 0, b: 2, rectangles: 4, rule: "left" }, /Sum 1\.75, integral 2\.667: the sum is smaller/); has("normal-distribution", { mean: 70, sd: 8, from: 62, to: 78 }, /0\.683/); has("crystal-plane", { plane: { h: 1, k: 0, l: -2 } }, /x 1, y never, z -1\/2/); has("projectile", { speed: 20, angle: 45, height: 0 }, /range 40\.8 m/); has("diffusion-profile", { surface: 1.2, initial: 0.25, diffusivity: 16, hours: [2, 8], markLevel: 0.53 }, /at 0\.50\d? mm after 2 h, 1\.0\d? mm after 8 h|at 0\.5 mm after 2 h, 1 mm after 8 h/); has("resolved-shear", { phi: 60, lambda: 45 }, /0\.354/); has("diffusion-profile", { surface: 1.2, initial: 0.25, diffusivity: 16, hours: [2], markDepth: 0.5 }, /0\.53\d? wt%/);
+});

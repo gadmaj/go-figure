@@ -22,7 +22,7 @@ export async function mountFigure(container: HTMLElement, ctx: Ctx, id: string, 
   let player: Player | undefined, values = figure.values, opened = false;
   const own = { stop() { player?.dispose(); player = undefined; panel.replaceChildren(); opened = false; stage.replaceChildren(picture()); button.update({ label: start }); } };
   const { findTemplate } = await import("../templates/index.ts"), found = findTemplate(figure.templateId); if (signal.aborted || !found) return;
-  const template = found, start = template.seconds ? "Play and change values" : "Change values";
+  const template = found, plays = !!template.seconds && figure.animations, start = plays ? "Play and change values" : "Change values";
   const open = async () => {
     if (opened) return own.stop(); opened = true; playing?.stop(); playing = own; button.update({ label: "Back to the question's figure", disabled: true });
     try {
@@ -30,7 +30,7 @@ export async function mountFigure(container: HTMLElement, ctx: Ctx, id: string, 
       const time = el(doc, "input", "gf-time"); time.type = "range"; time.min = "0"; time.max = "1000"; time.setAttribute("aria-label", "Position in the animation"); const row = el(doc, "div", "gf-playbar"), still = template.still ?? 1;
       let play: ReturnType<Ctx["ui"]["mountButton"]> | undefined, label = "";
       player = createPlayer(stage, template, values, still, (t, moving) => { time.value = String(Math.round(t * 1000)); const next = moving ? "Pause" : "Play"; if (next !== label) { label = next; play?.update({ label }); } });
-      if (template.seconds) { panel.append(row); play = ctx.ui.mountButton(row, { label: "Play", size: "sm", variant: "secondary", onClick: () => player?.toggle() }, { signal }); row.append(time); time.oninput = () => player?.seek(Number(time.value) / 1000); player.toggle(); }
+      if (plays) { panel.append(row); play = ctx.ui.mountButton(row, { label: "Play", size: "sm", variant: "secondary", onClick: () => player?.toggle() }, { signal }); row.append(time); time.oninput = () => player?.seek(Number(time.value) / 1000); player.toggle(); }
       const grid = el(doc, "div", "gf-values"), problem = el(doc, "p", "gf-status"); problem.setAttribute("role", "status"); panel.append(grid, problem);
       for (const c of controls(template, values)) {
         const cell = el(doc, "div", "gf-value"); grid.append(cell);

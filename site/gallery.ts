@@ -1,13 +1,16 @@
 import { change, controls, refusal } from "../src/web/explore.ts";
+import { periodicTable } from "../src/web/notes.ts";
 import type { Player } from "../src/web/player.ts";
 import type { Template } from "../src/templates/types.ts";
 interface Item { id: string; title: string; subject: string; use: string; moves: boolean }
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const items: Item[] = await (await fetch("templates.json")).json();
+interface Note { title: string; subject: string; html: string; widget?: string; pictures: string[] }
+const notes: Note[] = await (await fetch("notes.json")).json();
 const NAMES: Record<string, string> = { materials: "Materials", mechanics: "Mechanics", physics: "Physics", "linear-algebra": "Linear algebra", calculus: "Calculus", geometry: "Geometry", signals: "Signals and statistics", "machine-learning": "Machine learning", "computer-science": "Computer science", robotics: "Robotics" };
 const subjects = Object.keys(NAMES).filter(s => items.some(i => i.subject === s));
-let subject = "", viewer = 0, player: Player | undefined;
-$("count").textContent = `${items.length} templates, ${items.filter(i => i.moves).length} of them animated.`;
+const NOTES = "notes"; let subject = "", viewer = 0, player: Player | undefined;
+$("count").textContent = `${items.length} templates, ${items.filter(i => i.moves).length} of them animated, and ${notes.length} notes.`;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = "") => { const e = document.createElement(tag); e.textContent = text; e.className = className; return e; };
 
 function list() {
@@ -17,9 +20,11 @@ function list() {
     for (const i of shown.filter(x => x.subject === s)) { const card = el("button", "", "card"), img = el("img"); card.type = "button"; img.src = `stills/${i.id}.png`; img.alt = ""; img.loading = "lazy"; img.width = 760; img.height = 520; card.append(img, el("strong", i.title), el("span", i.use)); card.onclick = () => { location.hash = i.id; }; grid.append(card); }
     return section;
   }));
-  $("none").hidden = shown.length > 0;
+  const found = subject && subject !== NOTES ? [] : notes.filter(n => `${n.title} ${n.subject}`.toLowerCase().includes(q));
+  if (found.length) { const section = el("section"); section.append(el("h2", "Provided notes"), el("p", "Behind the Open provided notes arrow in a question. Learners can add their own sheets.", "about")); for (const n of found) { const d = el("details", "", "note"), body = el("div"); d.append(el("summary", n.title), body); d.ontoggle = () => { if (!d.open || body.childElementCount) return; if (n.widget) body.append(periodicTable(document)); const row = el("div", "", "gf-note-figures"); for (const svg of n.pictures) { const f = el("div", "", "gf-note-figure"); f.innerHTML = svg; row.append(f); } if (n.pictures.length) body.append(row); const text = el("div"); text.innerHTML = n.html; body.append(text); }; section.append(d); } $("gallery").append(section); }
+  $("none").hidden = shown.length + found.length > 0;
 }
-$("subjects").append(...["", ...subjects].map(s => { const b = el("button", s ? NAMES[s] : "All"); b.type = "button"; b.ariaPressed = String(s === subject); b.onclick = () => { subject = s; for (const x of $("subjects").children) x.ariaPressed = String(x === b); list(); }; return b; }));
+$("subjects").append(...["", ...subjects, NOTES].map(s => { const b = el("button", s === NOTES ? "Notes" : s ? NAMES[s] : "All"); b.type = "button"; b.ariaPressed = String(s === subject); b.onclick = () => { subject = s; for (const x of $("subjects").children) x.ariaPressed = String(x === b); list(); }; return b; }));
 $("search").oninput = list;
 
 function close() { viewer++; player?.dispose(); player = undefined; $("stage").replaceChildren(); $("sliders").replaceChildren(); $("v-error").textContent = ""; }

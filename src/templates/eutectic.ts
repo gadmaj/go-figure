@@ -35,6 +35,7 @@ const schema = Type.Object({
   showTieLine: Type.Boolean({ description: "Draw the tie line through the first alloy." }),
   showEndValues: Type.Boolean({ description: "Label the tie-line end compositions. False when the learner must read them." }),
   showFieldLabels: Type.Boolean({ description: "Label the phase fields. False when the learner must name them." }),
+  showEutectic: Type.Optional(Type.Boolean({ description: "Mark and label the eutectic point, 61.9 wt% Sn at 183 C." })),
 }, { additionalProperties: false });
 
 export const eutectic = template({
@@ -56,6 +57,7 @@ export const eutectic = template({
     c.line(ax.at(18.3, 183), ax.at(97.8, 183), { width: 3 });
     if (v.showFieldLabels) for (const [tex, x, y] of [["L", 62, 285], ["\\alpha", 6, 205], ["\\alpha + L", 27, 222], ["\\beta + L", 84, 196], ["\\alpha + \\beta", 55, 75]] as const) c.label(tex, ax.at(x, y), { size: 25 });
     if (v.showFieldLabels) { c.label("\\beta", ax.at(91, 110), { size: 25 }); c.arrow([ax.at(92.5, 110)[0], ax.at(0, 110)[1]], ax.at(99.3, 110), { width: 1.5 }); }
+    if (v.showEutectic) { const p = ax.at(61.9, 183); c.dot(p, 6, COLORS.yellow); c.label("61.9,\\ 183^\\circ\\text{C}", [p[0], p[1] + 22], { size: 17, color: COLORS.yellow, halo: true }); }
     const tie = v.showTieLine && v.alloys[0] ? tieLine(v.alloys[0].composition, v.temperature) : undefined;
     if (tie) {
       c.line(ax.at(tie.ends[0], v.temperature), ax.at(tie.ends[1], v.temperature), { color: COLORS.red, width: 3.5 });

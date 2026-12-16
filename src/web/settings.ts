@@ -69,6 +69,9 @@ export function registerSettings(ctx: PluginFrontendContext) {
     }
     const limit = el(doc, "div"); models.append(limit); const limitRows = () => [{ type: "number" as const, key: "maxSeconds", label: "Longest wait for a figure, in seconds", description: "After this, the tutor asks a question without a figure.", min: 20, max: 600, step: 10, value: state.settings.maxSeconds, async onChange(v: number) { await save({ maxSeconds: v }); limitMount.update({ rows: limitRows() }); } }], limitMount = ctx.ui.mountSettingsRows(limit, { rows: limitRows() }, { signal });
 
+    const motion = section(root, "Animation"), motionBox = el(doc, "div"); motion.append(motionBox);
+    const motionRows = () => [{ type: "toggle" as const, key: "animations", label: "Animated figures (experimental)", description: "Play a figure after you answer its question. The frame rate can vary between figures and computers. Figures already on screen change when you open them again.", value: state.settings.animations, async onChange(v: boolean) { await save({ animations: v }); motionMount.update({ rows: motionRows() }); } }], motionMount = ctx.ui.mountSettingsRows(motionBox, { rows: motionRows() }, { signal });
+
     const libs = section(root, "Drawing libraries", "The built-in templates need nothing installed. These add more, using programs already on your computer.");
     const reload = libraryList(libs, ctx, () => state.settings, save, signal, true);
     const add = el(doc, "div", "gf-add"); libs.append(add); add.append(el(doc, "h4", "", "Add your own"), el(doc, "p", "gf-help", "Choose a folder with a library.json file. Its scripts run on your computer with your permissions, so add only libraries you trust."));

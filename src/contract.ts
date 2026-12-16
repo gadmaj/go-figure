@@ -2,7 +2,7 @@ import { Type, type Static } from "typebox";
 export const CHOICE = "figure-choice", WRITTEN = "figure-written", PREPARE = "go_figure_prepare";
 const closed = { additionalProperties: false } as const;
 const notes = Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 8, description: "IDs of notes behind the card's \"Open provided notes\" arrow: what the learner would be given for this problem. Leave out to offer the learner's own provided sheets. Use [] when the question tests recall." }));
-const figureId = Type.String({ pattern: "^fig-[a-z0-9]{8,20}$", description: `ID returned by ${PREPARE}` });
+const figureId = Type.String({ pattern: "^fig-[a-z0-9]{8,20}$", description: `ID returned by ${PREPARE}. Always pass it when you prepared a figure.` });
 export const ChoicePayload = Type.Object({
   figureId: Type.Optional(figureId),
   notes,
@@ -28,6 +28,8 @@ export interface Settings {
   useSources: boolean;
   /** Whether photographs may be used, not only diagrams. */
   realImages: boolean;
+  /** Experimental: play figures after their question is answered. */
+  animations: boolean;
   /** IDs of switched-on optional libraries. */
   libraries: string[];
   /** Folders of libraries the learner added. */
@@ -36,7 +38,7 @@ export interface Settings {
   sheets: string[];
   maxSeconds: number;
 }
-export const DEFAULTS: Settings = { setupDone: false, drawer: null, reviewer: null, folders: [], useSources: true, realImages: true, libraries: [], customLibraries: [], sheets: [], maxSeconds: 120 };
+export const DEFAULTS: Settings = { setupDone: false, drawer: null, reviewer: null, folders: [], useSources: true, realImages: true, animations: false, libraries: [], customLibraries: [], sheets: [], maxSeconds: 120 };
 
 export interface SourceRef { file: string; path: string; page: number; caption: string; kind: "diagram" | "photo" }
 export interface FigureRecord {
@@ -49,7 +51,7 @@ export interface FigureRecord {
 }
 export interface Step { name: "source" | "draw" | "redraw" | "correct" | "review"; model: string; seconds: number; cost: number | null; note?: string }
 /** What the browser receives. `picture` is SVG markup made by go figure!, or a PNG data URL. */
-export interface FigureView extends Omit<FigureRecord, "brief"> { picture: { svg: string } | { png: string } }
+export interface FigureView extends Omit<FigureRecord, "brief"> { /** Whether playing is switched on in settings. */ animations: boolean; picture: { svg: string } | { png: string } }
 export interface Progress { toolCallId: string; chatId: string; stage: "looking" | "drawing" | "reviewing" | "fixing" | "done" | "skipped" | "none"; startedAt: number; note?: string; figureId?: string }
 export interface LibraryInfo { id: string; name: string; description: string; builtin: boolean; enabled: boolean; available: boolean; status: string; templates: { id: string; title: string; use: string }[]; folder?: string; homepage?: string; error?: string }
 export interface IndexStatus { running: boolean; files: number; done: number; figures: number; photos: number; errors: string[]; updatedAt: string | null }

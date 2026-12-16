@@ -20,7 +20,7 @@ export class Store {
   view(id: string): FigureView {
     const record = this.get(id); if (!record) throw new Error("This figure was deleted.");
     const { brief: _, ...rest } = record, svg = path.join(this.folder(id), "figure.svg");
-    return { ...rest, picture: fs.existsSync(svg) ? { svg: fs.readFileSync(svg, "utf8") } : { png: `data:image/png;base64,${fs.readFileSync(path.join(this.folder(id), "figure.png")).toString("base64")}` } };
+    return { ...rest, animations: this.settings().animations, picture: fs.existsSync(svg) ? { svg: fs.readFileSync(svg, "utf8") } : { png: `data:image/png;base64,${fs.readFileSync(path.join(this.folder(id), "figure.png")).toString("base64")}` } };
   }
   list(): FigureRecord[] {
     let names: string[]; try { names = fs.readdirSync(path.join(this.root, "figures")); } catch { return []; }

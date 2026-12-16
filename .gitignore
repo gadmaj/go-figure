@@ -5,3 +5,4 @@ data/
 *.zip
 bench/results/raw/
 site-dist
+release/

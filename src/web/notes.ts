@@ -5,7 +5,7 @@ import { el, message } from "./dom.ts";
 type Ctx = Pick<PluginFrontendContext, "ui" | "call">;
 const FAMILIES: [Family, string][] = [["alkali", "Alkali metal"], ["alkaline", "Alkaline earth"], ["transition", "Transition metal"], ["metal", "Other metal"], ["metalloid", "Metalloid"], ["nonmetal", "Nonmetal"], ["halogen", "Halogen"], ["noble", "Noble gas"], ["lanthanide", "Lanthanide"], ["actinide", "Actinide"]];
 /** The table, with the pointed-at element shown large in the gap at the top. */
-function periodicTable(doc: Document): HTMLElement {
+export function periodicTable(doc: Document): HTMLElement {
   const scroll = el(doc, "div", "gf-pt-scroll"), table = el(doc, "div", "gf-pt"), big = el(doc, "div", "gf-pt-big"), cells = new Map<HTMLElement, Atom>(); scroll.tabIndex = 0; scroll.setAttribute("role", "group"); scroll.setAttribute("aria-label", "Periodic table"); big.setAttribute("aria-live", "polite");
   const show = (a: Atom) => { const name = el(doc, "div"); name.append(el(doc, "strong", "", a.name), el(doc, "span", "", `Number ${a.number} · ${a.mass}${a.mass[0] === "[" ? "" : " g/mol"}`), el(doc, "span", "", FAMILIES.find(f => f[0] === a.family)?.[1] ?? "Properties not well known")); big.replaceChildren(el(doc, "span", "gf-pt-symbol", a.symbol), name); };
   for (const a of ELEMENTS) { const cell = el(doc, "div", `gf-el gf-${a.family}`); cell.style.gridArea = `${a.row} / ${a.column}`; cell.title = a.name; cell.append(el(doc, "span", "", String(a.number)), el(doc, "b", "", a.symbol), el(doc, "span", "", a.mass)); cells.set(cell, a); table.append(cell); }

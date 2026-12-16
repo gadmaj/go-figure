@@ -2,10 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { Type } from "typebox";
 import type { PluginBackendContext } from "learnharness-plugin-api";
-import { CHOICE, ChoiceAnswer, ChoicePayload, DEFAULTS, PREPARE, WRITTEN, WrittenAnswer, WrittenPayload, type ChoiceAnswer as Choice, type FigureRecord, type ModelChoice, type Progress, type Settings } from "./contract.ts";
+import { CHOICE, ChoiceAnswer, ChoicePayload, DEFAULTS, PREPARE, WRITTEN, WrittenAnswer, WrittenPayload, type ChoiceAnswer as Choice, type FigureRecord, type ModelChoice, type Progress, type Settings, type Step } from "./contract.ts";
 import { initPng, toPng } from "./draw/png.ts";
 import { findTemplate } from "./templates/index.ts";
 import { renderSvg } from "./templates/types.ts";
+import { facts } from "./templates/facts.ts";
 import { builtin } from "./server/catalogue.ts";
 import { Libraries, draw as drawLibrary, entries as libraryEntries, loadLibrary } from "./server/libraries.ts";
 import { Notes, checkSheet } from "./server/notes.ts";
@@ -38,7 +39,7 @@ export function applySettings(old: Settings, change: unknown): Settings {
   const c = object(change), next = { ...old };
   for (const [k, v] of Object.entries(c)) {
     if (k === "drawer" || k === "reviewer") next[k] = model(v);
-    else if (k === "setupDone" || k === "useSources" || k === "realImages") { if (typeof v !== "boolean") throw new Error(`${k} must be on or off.`); next[k] = v; }
+    else if (k === "setupDone" || k === "useSources" || k === "realImages" || k === "animations") { if (typeof v !== "boolean") throw new Error(`${k} must be on or off.`); next[k] = v; }
     else if (k === "folders" || k === "customLibraries") next[k] = folderList(v, k);
     else if (k === "sheets") next.sheets = fileList(v);
     else if (k === "libraries") { if (!Array.isArray(v) || v.some(x => typeof x !== "string")) throw new Error("libraries must be a list."); next.libraries = [...new Set(v as string[])]; }
@@ -80,16 +81,16 @@ export function activate(ctx: PluginBackendContext): void {
   const parameters = Type.Object({
     brief: Type.String({ minLength: 10, maxLength: 4000, description: "What the figure shows: every object, number, unit, name and axis it needs." }),
     question: Type.String({ minLength: 3, maxLength: 2000, description: "The question you plan to ask with it." }),
-    hide: Type.Optional(Type.Array(Type.String({ maxLength: 300 }), { maxItems: 8, description: "What must not be visible because it gives away the answer." })),
+    hide: Type.Optional(Type.String({ maxLength: 1500, description: "What must not be visible because it gives away the answer, as one plain sentence." })),
     section: Type.String({ minLength: 1, maxLength: 160, description: "Title of the current plan section. Figures are grouped by it." }),
   }, { additionalProperties: false });
   ctx.registerTools({ agents: ["teacher", "prober"], create: ({ chatId }) => [{
     name: PREPARE, label: "Prepare a figure", parameters, executionMode: "sequential" as const,
     description: "Make and check a figure before asking a question that needs one. Waits until the figure is ready, then returns it with a figureId for the go_figure question tools.",
-    async execute(toolCallId: string, input: { brief: string; question: string; hide?: string[]; section: string }, signal?: AbortSignal) {
+    async execute(toolCallId: string, input: { brief: string; question: string; hide?: string; section: string }, signal?: AbortSignal) {
       const startedAt = Date.now(), settings = store.settings(), control = new AbortController(), limit = AbortSignal.timeout(settings.maxSeconds * 1000), both = AbortSignal.any([control.signal, limit, ctx.signal, ...(signal ? [signal] : [])]);
       const report = (stage: Progress["stage"], more: Partial<Progress> = {}) => { const p: Progress = { toolCallId, chatId, stage, startedAt, ...more }; progress.set(toolCallId, p); ctx.events.emit("progress", p); };
-      const without = (stage: "skipped" | "none", why: string) => { report(stage, { note: why }); return { content: [{ type: "text" as const, text: `No figure: ${why} Ask a question that works without a figure, and do not mention a missing one.` }], details: { stage, note: why, seconds: (Date.now() - startedAt) / 1000 } }; };
+      const without = (stage: "skipped" | "none", why: string, steps: Step[] = []) => { report(stage, { note: why }); return { content: [{ type: "text" as const, text: `No figure: ${why} ${stage === "skipped" ? "Ask" : "Ask for a simpler figure once, or ask"} a question that works without a figure, and do not mention a missing one.` }], details: { stage, note: why, steps, seconds: (Date.now() - startedAt) / 1000 } }; };
       running.set(toolCallId, control); report("looking");
       try {
         await png(); const chosen = await models(), enabled = libraries.enabled(settings.customLibraries, settings.libraries);
@@ -102,14 +103,14 @@ export function activate(ctx: PluginBackendContext): void {
           sources: query => settings.useSources ? sources.find(query, settings.realImages) : Promise.resolve([]),
           progress: stage => report(stage),
         }, both);
-        if (!result.ok) return without("none", result.reason);
-        const { entry, source, steps, picture } = result, costs = steps.map(s => s.cost), record: FigureRecord = {
+        if (!result.ok) return without("none", result.reason, result.steps);
+        const { entry, source, steps, picture, leftOut = [] } = result, costs = steps.map(s => s.cost), record: FigureRecord = {
           version: 1, id: Store.newId(), chatId, createdAt: new Date().toISOString(), section: input.section, brief: input.brief, answered: false, steps, seconds: (Date.now() - startedAt) / 1000, cost: costs.every(c => c !== null) ? costs.reduce((a, b) => a! + b!, 0) : null,
           ...(source ? { kind: "source", title: source.caption || source.file, description: source.caption || `Picture from ${source.file}, page ${source.page}.`, source: { file: source.file, path: source.path, page: source.page, caption: source.caption, kind: source.kind } }
             : { kind: entry!.template ? "template" : "library", title: entry!.title, description: entry!.template ? entry!.template.describe(result.values as never) : entry!.title, templateId: entry!.id, libraryId: entry!.libraryId, values: result.values }),
         };
         store.save(record, picture); report("done", { figureId: record.id });
-        const origin = source ? `Unchanged picture from the learner's file ${source.file}, page ${source.page}. Name this source in your question.` : `Template ${entry!.id} with values ${JSON.stringify(result.values)}.`;
+        const known = entry?.template ? facts(entry.id, result.values) : "", origin = source ? `Unchanged picture from the learner's file ${source.file}, page ${source.page}. Name this source in your question.` : `Template ${entry!.id} with values ${JSON.stringify(result.values)}.${known ? `\nComputed from these values, for you only: ${known}.` : ""}${leftOut.length ? `\nNot drawn, so say it in the question if the learner needs it: ${leftOut.join("; ")}.` : ""}`;
         return { content: [{ type: "text" as const, text: `figureId: ${record.id}\n${origin}\nThe learner will see this picture with your question. Base the question and its answer on what it shows.` }, { type: "image" as const, data: Buffer.from(picture.png).toString("base64"), mimeType: "image/png" }], details: { stage: "done", figureId: record.id, seconds: record.seconds } };
       } catch (error) {
         if (ctx.signal.aborted || signal?.aborted) { report("none", { note: "Stopped." }); throw error; }
@@ -129,7 +130,9 @@ export function activate(ctx: PluginBackendContext): void {
 
   const answered = (id?: string) => { if (!id) return; store.mark(id, { answered: true }); ctx.events.emit("figures"); };
   const figureProblems = (chatId: string, id: string) => { const f = store.get(id); return !f || f.chatId !== chatId ? [`There is no figure ${id} in this session. Call ${PREPARE} first.`] : f.answered ? ["This figure was already used in an answered question, and the learner can now see it played. Prepare a new one."] : []; };
-  const payloadProblems = (chatId: string, p: { figureId?: string; notes?: string[] }) => [...(p.figureId ? figureProblems(chatId, p.figureId) : notes.offered(p.notes).length ? [] : ["Give a figureId, or notes for the learner to open. Without either, use the normal question tools."]), ...notes.problems(p.notes)];
+  /** A figure made minutes ago that no question has used: the tutor most likely forgot to attach it. */
+  const waiting = (chatId: string) => store.list().find(f => f.chatId === chatId && !f.answered && Date.now() - Date.parse(f.createdAt) < 5 * 60000);
+  const payloadProblems = (chatId: string, p: { figureId?: string; notes?: string[] }) => [...(!p.figureId && waiting(chatId) ? [`You prepared ${waiting(chatId)!.id} for the learner. Add "figureId": "${waiting(chatId)!.id}" to the payload.`] : p.figureId ? figureProblems(chatId, p.figureId) : notes.offered(p.notes).length ? [] : ["Give a figureId, or notes for the learner to open. Without either, use the normal question tools."]), ...notes.problems(p.notes)];
   ctx.registerQuestionType({
     id: CHOICE, label: "Question with a figure", contractVersion: 1, showThinking: true, questionSchema: ChoicePayload, answerSchema: ChoiceAnswer,
     probe: { toolName: "go_figure_choice_probe", description: "Ask a multiple-choice placement question with a prepared figure, provided notes or both in the same card." },

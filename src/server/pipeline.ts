@@ -12,7 +12,7 @@ export interface Deps {
   sources(query: string): Promise<Candidate[]>;
   progress(stage: Progress["stage"], note?: string): void;
 }
-export type Outcome = { ok: true; picture: { svg?: string; png: Uint8Array }; entry?: Entry; values?: unknown; source?: Candidate; steps: Step[] } | { ok: false; reason: string; steps: Step[] };
+export type Outcome = { ok: true; picture: { svg?: string; png: Uint8Array }; entry?: Entry; values?: unknown; leftOut?: string[]; source?: Candidate; steps: Step[] } | { ok: false; reason: string; steps: Step[] };
 
 /** First JSON object in a reply, allowing for code fences and stray words. */
 export function json(text: string): Record<string, unknown> {
@@ -32,8 +32,8 @@ export async function makeFigure(brief: Brief, deps: Deps, signal: AbortSignal):
     const started = Date.now(), step: Step = { name, model: deps.modelName(who), seconds: 0, cost: null, note }; steps.push(step);
     try { const reply = await deps.ask(who, system, messages, signal); step.cost = reply.cost; return reply.text; } finally { step.seconds = (Date.now() - started) / 1000; }
   };
-  const review = async (png: Uint8Array, more?: string): Promise<string[]> => {
-    const reply = json(await call("review", "reviewer", REVIEWER, [{ role: "user", text: reviewRequest(brief, more), png }])), list = Array.isArray(reply.problems) ? reply.problems.filter(p => typeof p === "string") : [];
+  const review = async (png: Uint8Array, more?: string, leftOut?: string[]): Promise<string[]> => {
+    const reply = json(await call("review", "reviewer", REVIEWER, [{ role: "user", text: reviewRequest(brief, more, leftOut), png }])), list = Array.isArray(reply.problems) ? reply.problems.filter(p => typeof p === "string") : [];
     const found = reply.ok === true ? [] : list.length ? list : ["The reviewer rejected the figure without a reason."]; steps.at(-1)!.note = found.join(" ") || "approved"; return found;
   };
 
@@ -48,7 +48,7 @@ export async function makeFigure(brief: Brief, deps: Deps, signal: AbortSignal):
 
   deps.progress("drawing");
   const short = shortlist(deps.entries, `${brief.brief} ${brief.question}`), talk: Message[] = [{ role: "user", text: drawRequest(brief, short, deps.entries) }];
-  type Drawn = { entry: Entry; values: unknown; picture: { svg?: string; png: Uint8Array } };
+  type Drawn = { entry: Entry; values: unknown; leftOut: string[]; picture: { svg?: string; png: Uint8Array } };
   /** Ask until the values can be drawn: three tries, because bad values cost one cheap call. */
   const draw = async (who: "drawer" | "reviewer", name: Step["name"]): Promise<Drawn | string> => {
     let last = "";
@@ -60,15 +60,17 @@ export async function makeFigure(brief: Brief, deps: Deps, signal: AbortSignal):
       if (!entry) { last = `There is no template called ${JSON.stringify(reply.template)}.`; talk.push({ role: "user", text: fixRequest([last]) }); continue; }
       if (reply.values === undefined) { last = "The values were missing."; talk.push({ role: "user", text: `${schemas([entry])}\n\nReply with the JSON object including values.` }); continue; }
       const wrong = problems(entry, reply.values); if (wrong.length) { last = wrong.join(" "); steps.at(-1)!.note = last; talk.push({ role: "user", text: fixRequest(wrong) }); continue; }
-      try { return { entry, values: reply.values, picture: await deps.draw(entry, reply.values, signal) }; } catch (error) { if (signal.aborted) throw error; last = (error as Error).message; steps.at(-1)!.note = last; talk.push({ role: "user", text: fixRequest([last]) }); }
+      const leftOut = Array.isArray(reply.left_out) ? reply.left_out.filter(x => typeof x === "string").slice(0, 8).map(x => x.slice(0, 200)) : [];
+      try { return { entry, values: reply.values, leftOut, picture: await deps.draw(entry, reply.values, signal) }; } catch (error) { if (signal.aborted) throw error; last = (error as Error).message; steps.at(-1)!.note = last; talk.push({ role: "user", text: fixRequest([last]) }); }
     }
     return `The template could not be filled in: ${last}`;
   };
+  let rejected = "";
   for (const [who, name] of [["drawer", "draw"], ["drawer", "redraw"], ["reviewer", "correct"]] as const) {
     if (name !== "draw") deps.progress("fixing");
-    const drawn = await draw(who, name); if (typeof drawn === "string") { if (who === "reviewer" || drawn.startsWith("No template fits")) return stop(drawn); continue; }
-    deps.progress("reviewing"); const found = await review(drawn.picture.png); if (!found.length) return { ok: true, ...drawn, steps };
+    const drawn = await draw(who, name); if (typeof drawn === "string") { steps.at(-1)!.note = drawn; if (name !== "redraw" && (who === "reviewer" || drawn.startsWith("No template fits"))) return stop(rejected ? `The figure did not pass review: ${rejected}` : drawn); continue; }
+    deps.progress("reviewing"); const found = await review(drawn.picture.png, undefined, drawn.leftOut); if (!found.length) return { ok: true, ...drawn, steps }; rejected = found.join(" ").slice(0, 600);
     talk.push({ role: "user", text: fixRequest(found) });
   }
-  return stop("The figure did not pass review.");
+  return stop(`The figure did not pass review: ${rejected}`);
 }
