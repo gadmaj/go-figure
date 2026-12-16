@@ -11,7 +11,9 @@ export function nice(min: number, max: number, count = 6): Range {
 }
 /** Data-to-pixel mapping for a plot area. */
 export class Axes {
-  constructor(private readonly c: Canvas, readonly x: Range, readonly y: Range, readonly box: Box = FULL) {}
+  /** The axes drawn most recently, so a template's axes can be reused by drawing code. */
+  static readonly made: Axes[] = [];
+  constructor(private readonly c: Canvas, readonly x: Range, readonly y: Range, readonly box: Box = FULL) { if (Axes.made.length < 8) Axes.made.push(this); }
   at(x: number, y: number): Point { return [this.box.left + (x - this.x.min) / (this.x.max - this.x.min) * (this.box.right - this.box.left), this.box.bottom - (y - this.y.min) / (this.y.max - this.y.min) * (this.box.bottom - this.box.top)]; }
   grid() {
     for (const x of ticks(this.x)) this.c.line(this.at(x, this.y.min), this.at(x, this.y.max), { color: COLORS.grid, width: 1 });

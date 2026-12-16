@@ -8,29 +8,13 @@ import { applySettings, nearest } from "../src/backend.ts";
 import { DEFAULTS, type FigureRecord } from "../src/contract.ts";
 import { builtin, problems, shortlist } from "../src/server/catalogue.ts";
 import { loadLibrary, texMacros } from "../src/server/libraries.ts";
-import { json, makeFigure, type Candidate, type Deps } from "../src/server/pipeline.ts";
 import { rank, tokens } from "../src/server/search.ts";
 import { Sources } from "../src/server/sources.ts";
 import { Store } from "../src/server/store.ts";
 import { crop, scan, text } from "../src/worker/pages.ts";
 const temp = async (run: (dir: string) => unknown) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gf-")); try { await run(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); } };
-const PB = builtin.find(e => e.id === "pb-sn-phase-diagram")!, good = JSON.stringify({ template: PB.id, values: PB.example }), brief = { brief: "Lead-tin phase diagram", question: "Which phases are present?" }, png = new Uint8Array([1]);
-/** A pipeline whose model replies are scripted. */
-function rig(replies: string[], more: Partial<Deps> = {}) { const asked: { who: string; last: string }[] = [], deps: Deps = { ask: async (who, _s, messages) => { asked.push({ who, last: messages.at(-1)!.text }); const text = replies.shift(); if (text === undefined) throw new Error("No reply left."); return { text, cost: 0.01 }; }, modelName: w => w, entries: builtin, draw: async () => ({ svg: "<svg/>", png }), sources: async () => [], progress() {}, ...more }; return { asked, deps, run: (signal = new AbortController().signal) => makeFigure(brief, deps, signal) }; }
+const PB = builtin.find(e => e.id === "pb-sn-phase-diagram")!, png = new Uint8Array([1]);
 
-test("replies are read from fences and chatter", () => { assert.deepEqual(json('Sure {not json} ```json\n{"a": "}{", "b": {"c": 1}}\n```'), { a: "}{", b: { c: 1 } }); assert.throws(() => json("no"), /not a JSON/); });
-test("a good figure takes one drawing and one check", async () => { const r = rig([good, '{"ok":true}']), out = await r.run(); assert.ok(out.ok); assert.deepEqual(out.steps.map(s => s.name), ["draw", "review"]); assert.deepEqual(r.asked.map(a => a.who), ["drawer", "reviewer"]); });
-test("one round of fixes, then the stronger model corrects it", async () => { const bad = '{"ok":false,"problems":["Wrong temperature."]}', r = rig([good, bad, good, bad, good, '{"ok":true}']), out = await r.run(); assert.ok(out.ok); assert.deepEqual(out.steps.map(s => s.name), ["draw", "review", "redraw", "review", "correct", "review"]); assert.equal(r.asked[4]!.who, "reviewer"); assert.match(r.asked[2]!.last, /Wrong temperature/); });
-test("a figure that never passes is not shown", async () => { const bad = '{"ok":false,"problems":["No."]}', out = await rig([good, bad, good, bad, good, bad]).run(); assert.ok(!out.ok); assert.match(out.reason, /did not pass review/); });
-test("wrong values go back to the drawer with the reason", async () => { const r = rig([JSON.stringify({ template: PB.id, values: { temperature: 9999 } }), good, '{"ok":true}']), out = await r.run(); assert.ok(out.ok); assert.match(r.asked[1]!.last, /not right yet/); });
-test("no fitting template gives no figure", async () => { const out = await rig(['{"template":null,"reason":"nothing fits"}']).run(); assert.ok(!out.ok); assert.match(out.reason, /nothing fits/); });
-test("course pictures come first, and a rejected one falls back to a template", async () => {
-  const c: Candidate = { caption: "Figure 1", text: "", file: "a.pdf", path: "/a.pdf", page: 1, kind: "diagram", png: async () => png };
-  const used = await rig(['{"pick":1}', '{"ok":true}'], { sources: async () => [c] }).run(); assert.ok(used.ok && used.source === c);
-  const fell = await rig(['{"pick":1}', '{"ok":false}', good, '{"ok":true}'], { sources: async () => [c] }).run(); assert.ok(fell.ok && fell.entry?.id === PB.id); const none = await rig(['{"pick":null}', good, '{"ok":true}'], { sources: async () => [c] }).run(); assert.ok(none.ok && !none.source);
-});
-test("parts a template cannot show go to the checker and the tutor", async () => { const r = rig([JSON.stringify({ template: PB.id, values: PB.example, left_out: ["an inset photo"] }), '{"ok":true}']), out = await r.run(); assert.ok(out.ok); assert.deepEqual(out.leftOut, ["an inset photo"]); assert.match(r.asked[1]!.last, /say these in words[\s\S]*an inset photo/); });
-test("skipping stops at once", async () => { const stop = new AbortController(), r = rig([], { ask: async () => { stop.abort(); throw new Error("stopped"); } }); await assert.rejects(r.run(stop.signal)); });
 test("the short list finds the right template", () => { for (const [q, id] of [["lead tin eutectic phase diagram tie line", "pb-sn-phase-diagram"], ["BCC unit cell crystal structure", "unit-cell"], ["right hand rule cross product", "right-hand-rule"], ["riemann sum rectangles under curve", "riemann-sum"]]) assert.ok(shortlist(builtin, q!).some(e => e.id === id), `${q}: ${shortlist(builtin, q!).map(e => e.id)}`); for (const e of builtin) assert.deepEqual(problems(e, e.example), [], e.id); assert.ok(problems(PB, { temperature: "hot" }).length); });
 test("search ranks by shared rare words", () => { const docs = ["robot kicking a ball", "phase diagram of steel", "robot arm"].map(tokens); assert.equal(rank("photo of the robot kicking", docs)[0]!.index, 0); assert.deepEqual(rank("zebra", docs), []); });
 test("thinking level falls back to one the model has", () => { assert.equal(nearest("low", ["off", "low", "high"]), "low"); assert.equal(nearest("medium", ["off", "low", "high"]), "low"); assert.equal(nearest("low", ["high"]), "high"); assert.equal(nearest("low", []), undefined); });

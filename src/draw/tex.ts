@@ -28,7 +28,7 @@ export function bars(path: string): { x: number; y: number; width: number; heigh
   }
   return edges.flatMap((a, i) => edges.slice(i + 1).flatMap(b => { const height = Math.abs(a.y - b.y), from = Math.max(a.from, b.from), to = Math.min(a.to, b.to); return height >= 15 && height <= 60 && to - from >= 120 ? [{ x: from, y: Math.min(a.y, b.y), width: to - from, height }] : []; }));
 }
-const steady = (body: string) => body.replace(/<path data-c="([0-9A-F]+)" d="([^"]*)"[^>]*><\/path>/g, (all, code: string, d: string) => BARRED.has(code) ? all + bars(d).map(b => `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}"></rect>`).join("") : all);
+const steady = (body: string) => body.replace(/<path data-c="([0-9A-F]+)" d="([^"]*)"([^>]*)><\/path>/g, (all, code: string, d: string, more: string) => BARRED.has(code) ? all + bars(d).map(b => `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}"${/ transform="[^"]*"/.exec(more)?.[0] ?? ""}></rect>`).join("") : all);
 
 export interface Label { body: string; width: number; height: number; viewBox: [number, number, number, number] }
 const cache = new Map<string, Label>();

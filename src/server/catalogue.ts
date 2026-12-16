@@ -17,7 +17,7 @@ export function problems(entry: Entry, values: unknown): string[] {
   } catch (error) { return [(error as Error).message]; }
 }
 /** Entries that best match the brief, best first. */
-export function shortlist(entries: Entry[], brief: string, count = 8): Entry[] {
+export function shortlist(entries: Entry[], brief: string, count = 8, least = 0): Entry[] {
   const words = new Set(tokens(brief)), score = (e: Entry) => { let s = 0; for (const [text, weight] of [[e.title, 3], [e.id, 3], [e.use, 2], [e.subject, 1]] as const) for (const w of new Set(tokens(text))) if (words.has(w)) s += weight; return s; };
-  return entries.map(e => ({ e, s: score(e) })).sort((a, b) => b.s - a.s).slice(0, count).map(x => x.e);
+  return entries.map(e => ({ e, s: score(e) })).filter(x => x.s >= least).sort((a, b) => b.s - a.s).slice(0, count).map(x => x.e);
 }

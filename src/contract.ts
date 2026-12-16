@@ -40,19 +40,24 @@ export interface Settings {
 }
 export const DEFAULTS: Settings = { setupDone: false, drawer: null, reviewer: null, folders: [], useSources: true, realImages: true, animations: false, libraries: [], customLibraries: [], sheets: [], maxSeconds: 120 };
 
+export interface Param { name: string; value: number | boolean; min?: number; max?: number; step?: number }
 export interface SourceRef { file: string; path: string; page: number; caption: string; kind: "diagram" | "photo" }
 export interface FigureRecord {
   version: 1; id: string; chatId: string; createdAt: string; section: string; brief: string;
-  title: string; description: string; kind: "template" | "library" | "source";
-  templateId?: string; libraryId?: string; values?: unknown; source?: SourceRef;
+  title: string; description: string; kind: "drawing" | "template" | "library" | "source";
+  /** A drawing made for this question: its code and the values that the learner can change. */
+  code?: string; params?: Param[]; animated?: boolean;
+  templateId?: string; libraryId?: string; values?: unknown;
+  /** Where the original is. A drawing with a source was redrawn from it. */
+  source?: SourceRef;
   /** Set once the question that uses this figure is answered. Playing and exploring unlock then. */
   answered: boolean;
   steps: Step[]; seconds: number; cost: number | null;
 }
-export interface Step { name: "source" | "draw" | "redraw" | "correct" | "review"; model: string; seconds: number; cost: number | null; note?: string }
+export interface Step { name: "source" | "analyse" | "draw" | "redraw" | "correct" | "review"; model: string; seconds: number; cost: number | null; note?: string }
 /** What the browser receives. `picture` is SVG markup made by go figure!, or a PNG data URL. */
-export interface FigureView extends Omit<FigureRecord, "brief"> { /** Whether playing is switched on in settings. */ animations: boolean; picture: { svg: string } | { png: string } }
-export interface Progress { toolCallId: string; chatId: string; stage: "looking" | "drawing" | "reviewing" | "fixing" | "done" | "skipped" | "none"; startedAt: number; note?: string; figureId?: string }
+export interface FigureView extends Omit<FigureRecord, "brief" | "code"> { /** Whether playing is switched on in settings. */ animations: boolean; picture: { svg: string } | { png: string } }
+export interface Progress { toolCallId: string; chatId: string; stage: "looking" | "reading" | "drawing" | "reviewing" | "fixing" | "done" | "skipped" | "none"; startedAt: number; note?: string; figureId?: string }
 export interface LibraryInfo { id: string; name: string; description: string; builtin: boolean; enabled: boolean; available: boolean; status: string; templates: { id: string; title: string; use: string }[]; folder?: string; homepage?: string; error?: string }
 export interface IndexStatus { running: boolean; files: number; done: number; figures: number; photos: number; errors: string[]; updatedAt: string | null }
 export interface NoteInfo { id: string; title: string; subject: string; own: boolean }

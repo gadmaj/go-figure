@@ -2,7 +2,7 @@ import type { PluginFrontendContext } from "learnharness-plugin-api";
 import type { FigureRecord } from "../contract.ts";
 import { ICON, el, message } from "./dom.ts";
 import { mountFigure } from "./figure.ts";
-type Item = Omit<FigureRecord, "brief"> & { animated: boolean };
+type Item = Omit<FigureRecord, "brief" | "code" | "params" | "steps">;
 /** Figures beside the lesson, grouped by plan section. */
 export function registerPanel(ctx: PluginFrontendContext) {
   const panel = ctx.registerSidePanel({ id: "figures", title: "Figures", mount(container, view) {

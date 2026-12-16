@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "go figure! Checked figures inside LearnHarness question cards.",
   "scripts": {
+    "pretest": "npm run build",
     "test": "tsx --test tests/*.test.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
@@ -23,10 +24,12 @@
   },
   "homepage": "https://github.com/gadmaj/go-figure#readme",
   "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "manim-web": "^0.42.0",
     "mathjax-full": "^3.2.1",
     "mupdf": "^1.28.6",
+    "quickjs-emscripten-core": "0.32.0",
     "typebox": "1.4.9"
   },
   "devDependencies": {
