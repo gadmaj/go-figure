@@ -4,9 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run -s site
 commit=$(git rev-parse --short HEAD)
-export GIT_INDEX_FILE=$(mktemp -u)
-trap 'rm -f "$GIT_INDEX_FILE"' EXIT
-git --work-tree=site-dist add -A -f .
-tree=$(git write-tree)
-unset GIT_INDEX_FILE
+index=$(mktemp -u)
+trap 'rm -f "$index"' EXIT
+GIT_INDEX_FILE=$index git --work-tree=site-dist add -A -f .
+tree=$(GIT_INDEX_FILE=$index git write-tree)
 git push -f origin "$(git commit-tree "$tree" -m "Gallery built from $commit"):refs/heads/gh-pages"
