@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import { initPng, toPng } from "../src/draw/png.ts";
+import { eutectic } from "../src/templates/eutectic.ts";
+const t0 = performance.now();
+const svg = eutectic.draw(eutectic.example as never);
+const t1 = performance.now();
+await initPng(() => fs.readFileSync("node_modules/@resvg/resvg-wasm/index_bg.wasm"));
+const png = toPng(svg);
+console.log({ drawMs: Math.round(t1 - t0), pngMs: Math.round(performance.now() - t1), svgKB: Math.round(svg.length / 1024), pngKB: Math.round(png.length / 1024) });
+fs.writeFileSync(process.argv[2]!, png);
