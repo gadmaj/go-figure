@@ -7,7 +7,7 @@ Give your own variables names that are not helper names (ax, not axes).
 Style S is the last argument of every shape, all optional: {color, width: 3.5, dash: true, fill: "blue", fillOpacity: 0.3, opacity, label: "\\theta", side: "up", size: 0.42}. "label" writes text next to the shape (inside closed shapes). side is up, down, left, right, up-left, up-right, down-left, down-right or center.
 Colours: white muted grid blue yellow red green purple orange teal pink gold lightblue darkblue, or "#rrggbb". Use colour with meaning: the thing asked about in yellow, helpers in muted.
 Curves, paths and plots also take arrow: 0.5 (an arrowhead halfway; a list puts several), which follows the curve. Use it for directions.
-Labels: text with \ ^ _ or short symbols is TeX; other text is words; mix them as "speed $v_0$". Write backslashes twice.
+Labels: text with \ ^ _ or short symbols is TeX; other text is words; mix them as "speed $v_0$". Write backslashes twice. Put a space between a number and its unit: "4 m".
 
 ## Shapes
 tex("\\frac{a}{b}", [x,y], {size, color, anchor:"start|middle|end", rotate})   words("text\nline 2", [x,y], {size})   note("\\alpha", point, "up-left", {color})

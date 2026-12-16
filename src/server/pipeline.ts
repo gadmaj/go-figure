@@ -113,7 +113,7 @@ export async function makeFigure(brief: Brief, deps: Deps, signal: AbortSignal):
   for (const [who, name] of [["drawer", "draw"], ["drawer", "redraw"], ["reviewer", "correct"]] as const) {
     if (name !== "draw") deps.progress("fixing");
     const drawn = await draw(who, name); if (typeof drawn === "string") { note(drawn); rejected ||= drawn; continue; }
-    deps.progress("reviewing"); const png = drawn.picture.png, found = await review(before ? [before, png] : png, { plan: design, leftOut: drawn.leftOut, layout: drawn.layout }); if (!found.length) return { ok: true, ...drawn, steps }; rejected = found.join(" ").slice(0, 600);
+    deps.progress("reviewing"); const png = drawn.picture.png, found = await review(before ? [before, png] : png, { plan: design, leftOut: drawn.leftOut, layout: drawn.layout, facts: drawn.made?.drawing.notes }); if (!found.length) return { ok: true, ...drawn, steps }; rejected = found.join(" ").slice(0, 600);
     talk.push({ role: "user", text: fixRequest(found) });
   }
   return stop(`The figure did not pass review: ${rejected}`);

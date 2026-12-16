@@ -1,6 +1,7 @@
 // Makes the whole of manim-web usable without a browser page: its formulas and words become outlines, its broken curved
 // and double arrows are corrected, and the animations that only worked through WebGL get a version the painter can show.
 import * as M from "manim-web";
+import { Box3, Group, Object3D, Vector3 } from "three";
 import type { Outline } from "../draw/glyphs.ts";
 import { extra } from "./paint.ts";
 import { COLORS, escapeWords, hex } from "./kit.ts";
@@ -14,6 +15,18 @@ function letters(tex: string, size: number, color: string, opacity = 1, anchor =
   if (points.length) { o.setPoints(points); o.setBaseSubpathLengths(lengths); } o.setColor(color); o.fillColor = color; o.fillOpacity = opacity; o.strokeWidth = 0;
   Object.assign(extra(o), { z: 10, label: { tex, width: l.width * size, height: l.height * size, rotate: 0, fixed: true, halo: false } }); return o;
 }
+/** Stands in for the WebGL shapes that manim-web builds for every object. Nothing here shows them, and cutting each letter into
+ * triangles took most of the time. Widths and heights are still measured through this, from the points themselves. */
+class Extent extends Object3D {
+  readonly geometry: { boundingBox: Box3 | null; computeBoundingBox(): void; getAttribute(): undefined; dispose(): void };
+  constructor(of: Any) {
+    super(); this.geometry = { boundingBox: null, getAttribute: () => undefined, dispose() {}, computeBoundingBox() {
+      const box = new Box3(), v = new Vector3(), p = of.getVisiblePoints3D() as number[][]; if (p[0]) box.expandByPoint(v.set(p[0][0]!, p[0][1]!, p[0][2] ?? 0));
+      for (let i = 0; i + 3 < p.length; i += 3) { const [a, b, c, d] = [p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!], at = (t: number) => { const s = 1 - t, w = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t]; box.expandByPoint(v.set(...[0, 1, 2].map(k => w[0]! * a[k]! + w[1]! * b[k]! + w[2]! * c[k]! + w[3]! * d[k]!) as [number, number, number])); }; at(1); for (const q of [b, c]) if (!box.containsPoint(v.set(q[0]!, q[1]!, q[2] ?? 0))) { for (let t = 1; t < 16; t++) at(t / 16); break; } }
+      this.boundingBox = box;
+    } };
+  }
+}
 const safeColor = (c: unknown) => { try { return hex(c); } catch { return COLORS.white!; } };
 let patched = false;
 function patch() {
@@ -21,6 +34,8 @@ function patch() {
   T._render = async function (this: Any) { const size = sizeOf(this, this._latex); this.remove(...this.children); this.add(letters(this._latex, size, safeColor(this._color), this._svgFillOpacity, this._anchor)); this._renderCompleted = true; };
   T._renderMultiPart = async function (this: Any, parts: string[]) { const size = sizeOf(this, parts.join("")), gap = 0.06 * size, w = parts.map(p => outline(p).width * size), total = w.reduce((a, b) => a + b, 0) + gap * (parts.length - 1); let x = this._anchor === "left" ? 0 : this._anchor === "right" ? -total : -total / 2; this.remove(...this.children); this._parts = parts.map((p, i) => { const g = new (M.MathTex as Any)._PartGroup(this); g._latex = p; g._color = this._color; const l = letters(p, size, safeColor(this._color), this._svgFillOpacity); l.shift([x + w[i]! / 2, 0, 0]); x += w[i]! + gap; g.add(l); this.add(g); return g; }); this._renderCompleted = true; };
   T.waitForRender = async function () {}; T.setLatex = function (this: Any, v: string | string[]) { this._isMultiPart = Array.isArray(v); this._latexParts = Array.isArray(v) ? [...v] : null; this._latex = Array.isArray(v) ? v.join("") : v; void (Array.isArray(v) ? this._renderMultiPart(v) : this._render()); return Promise.resolve(); };
+  const V = M.VMobject.prototype as Any; V._createThreeObject = function (this: Any) { const g = new Group(); this._updateGeometry(g); this._geometryDirty = false; return g; }; V._syncMaterialToThree = function (this: Any) { if (this._geometryDirty && this._threeObject) { this._updateGeometry(this._threeObject); this._geometryDirty = false; } };
+  V._updateGeometry = function (this: Any, g: Group) { const old = g.children.find(c => c instanceof Extent) as Extent | undefined; if (old) old.geometry.boundingBox = null; else g.add(new Extent(this)); };
   // Words: the same letters as the labels, as a child shape that moves with the text.
   W._initCanvas = function () {}; W._renderToCanvas = function (this: Any) { const size = this._fontSize * SIZE * 0.92, lines = String(this._text ?? "").split("\n"), c = safeColor(this.color); this.remove(...this.children); const made = lines.map(l => letters(escapeWords(l), size, c, this.fillOpacity)), w = Math.max(0, ...made.map(o => extra(o).label!.width)); made.forEach((o, i) => { const free = (w - extra(o).label!.width) / 2; o.shift([this._textAlign === "left" ? -free : this._textAlign === "right" ? free : 0, ((lines.length - 1) / 2 - i) * size * 1.25, 0]); this.add(o); }); this._worldWidth = w; this._worldHeight = made.length * size * 1.25; this._canvasDirty = false; };
   W._updateMesh = function () {}; W._carryVisualSizeTo = function () {}; W.getWidth = function (this: Any) { return this._worldWidth * Math.abs(this.scaleVector.x); }; W.getHeight = function (this: Any) { return this._worldHeight * Math.abs(this.scaleVector.y); };

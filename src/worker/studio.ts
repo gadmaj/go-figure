@@ -7,8 +7,8 @@ import { outline } from "../draw/glyphs.ts";
 import { stencil } from "../studio/stencil.ts";
 import type { Film, Input, Result } from "../studio/run.ts";
 const assets = (workerData as { assets?: string } | null)?.assets ?? path.join(import.meta.dirname, "assets"), MEMORY = 320 << 20, RUN = 9000, FILM = 32_000, CALLS = 3000;
-let engine: Promise<QuickJSWASMModule> | undefined, library: string | undefined;
-const load = () => engine ??= newQuickJSWASMModuleFromVariant(newVariant(release as never, { wasmBinary: new Uint8Array(fs.readFileSync(path.join(assets, "quickjs.wasm"))).buffer as ArrayBuffer }));
+let engine: Promise<QuickJSWASMModule> | undefined, compiled: Promise<WebAssembly.Module> | undefined, library: string | undefined;
+const load = () => engine ??= (compiled ??= WebAssembly.compile(new Uint8Array(fs.readFileSync(path.join(assets, "quickjs.wasm"))))).then(wasmModule => newQuickJSWASMModuleFromVariant(newVariant(release as never, { wasmModule, emscriptenModule: { printErr: () => {} } as never })));
 interface Room { vm: QuickJSContext; runtime: QuickJSRuntime; asked: { calls: number } }
 function evaluate(vm: QuickJSContext, code: string, name: string): void { const r = vm.evalCode(code, name); if (r.error) { const e = vm.dump(r.error) as { message?: string }; r.error.dispose(); throw new Error(String(e?.message ?? e)); } r.value.dispose(); }
 /** A fresh engine with manim-web loaded. Nothing from an earlier drawing is left in it. */
@@ -18,8 +18,10 @@ async function room(): Promise<Room> {
   offer("__outline", tex => { if (tex.length > 1200) throw new Error("A label is too long."); return outline(tex); }); offer("__template", (id, values) => stencil(id.slice(0, 80), JSON.parse(values)));
   evaluate(vm, library ??= fs.readFileSync(path.join(assets, "studio.js"), "utf8"), "studio.js"); return { vm, runtime, asked };
 }
-const close = (r: Room) => { try { r.vm.dispose(); r.runtime.dispose(); } catch { /* A room that ran out of memory cannot be closed neatly. The next one starts fresh. */ engine = undefined; } };
-let ready: Promise<Room> | undefined; const warm = () => { ready ??= room(); ready.catch(() => { ready = undefined; }); return ready; };
+let ready: Promise<Room> | undefined;
+/** QuickJS sometimes refuses to shut down after a heavy drawing or when memory ran out. Then the whole engine is dropped, with every room in it. */
+const close = (r: Room) => { try { r.vm.dispose(); r.runtime.dispose(); } catch { engine = undefined; ready = undefined; kept = undefined; } };
+ const warm = () => { ready ??= room(); ready.catch(() => { ready = undefined; }); return ready; };
 const text = (v: unknown, n: number) => String(v ?? "").slice(0, n), texts = (v: unknown, count: number, n: number) => Array.isArray(v) ? v.slice(0, count).map(x => text(x, n)) : [];
 const n = (x: unknown) => typeof x === "number" && Number.isFinite(x) ? x : undefined;
 /** The last explored figure keeps its engine, so a slider does not wait for manim-web to load again. It only ever runs that figure's own code. */

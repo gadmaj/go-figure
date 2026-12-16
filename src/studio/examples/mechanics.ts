@@ -2,12 +2,12 @@ import { example } from "./types.ts";
 /** Statics, dynamics, vibrations and mechanics of materials. */
 export const mechanics = [
   example("incline-free-body", "Free body diagram of a block on a rough incline", "statics dynamics friction normal force weight components newton's second law inclined plane slope", String.raw`
-const th = 30, s = incline(th, {along: 0.55}), c = s.center;
+const th = 30, s = incline(th, {label: "30^\\circ", along: 0.55}), c = s.center;
 const along = k => [c[0] + k * s.along[0], c[1] + k * s.along[1]], out = k => [c[0] + k * s.normal[0], c[1] + k * s.normal[1]];
 arrow(c, [c[0], c[1] - 2], {color: "yellow", label: "mg"});
 arrow(c, out(1.9), {color: "lightblue", label: "N"});
 arrow(c, along(1.8), {color: "red", label: "f"});
-dashed(c, out(-1.6)); angle(c, [c[0], c[1] - 1], out(-1), "\\theta", {r: 0.9});`),
+dashed(c, out(-1.6)); angle(c, [c[0], c[1] - 1], out(-1), "30^\\circ", {r: 0.9});`),
   example("truss", "Planar truss with a pin, a roller and a joint load", "statics truss method of joints sections member force tension compression zero-force member", String.raw`
 const J = {A: [-5, -1.5], B: [-1.7, -1.5], C: [1.7, -1.5], D: [5, -1.5], E: [-1.7, 1.6], F: [1.7, 1.6]};
 for (const m of ["AB", "BC", "CD", "AE", "EF", "FD", "BE", "CF", "EC"]) line(J[m[0]], J[m[1]], {width: 5});

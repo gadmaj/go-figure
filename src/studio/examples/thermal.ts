@@ -10,8 +10,8 @@ ax.curve(t => { const v = v3 + (v4 - v3) * t; return [v, p(Tc, v)]; }, {color: "
   example("rankine-ts", "Ideal Rankine cycle on a T-s diagram with the saturation dome", "thermodynamics rankine steam power plant cycle turbine boiler condenser pump saturation quality superheat entropy", String.raw`
 const p1 = 10, p2 = 8000, s1 = water.state({p: p1, x: 0}), s3 = water.state({p: p2, T: 500}), s4 = water.state({p: p1, s: s3.s}), T2 = s1.T + 0.4;
 const ax = axes({x: [0, 9, 1], y: [0, 600, 100], xLabel: "$s$ (kJ/kg K)", yLabel: "$T$ (°C)"}); ax.curve(water.dome("s", "T"), {color: "muted"});
-ax.curve(water.isobar(p2, "s", "T", {from: T2, to: 500}), {color: "red", arrow: [0.3, 0.75]}); ax.line([s3.s, s3.T], [s4.s, s4.T], {color: "yellow", arrow: 0.5}); ax.line([s4.s, s4.T], [s1.s, s1.T], {color: "blue", arrow: 0.5});
-ax.dot(s1.s, s1.T, {label: "1", side: "down"}); ax.dot(s1.s, T2 + 8, {label: "2", side: "up"}); ax.dot(s3.s, s3.T, {label: "3", side: "up"}); ax.dot(s4.s, s4.T, {label: "4", side: "down-right"});
+ax.curve(water.isobar(p2, "s", "T", {from: T2, to: 500}), {color: "red", arrow: [0.2, 0.6]}); ax.line([s3.s, s3.T], [s4.s, s4.T], {color: "yellow", arrow: 0.5}); ax.line([s4.s, s4.T], [s1.s, s1.T], {color: "blue", arrow: 0.5});
+ax.dot(s1.s, s1.T, {label: "1", side: "down-left"}); ax.dot(s1.s, T2, {label: "2", side: "up-left"}); ax.dot(s3.s, s3.T, {label: "3", side: "up"}); ax.dot(s4.s, s4.T, {label: "4", side: "down-right"});
 tell("h1", s1.h, "h3", s3.h, "h4", s4.h, "kJ/kg, quality at 4", s4.x);`),
   example("power-plant", "Schematic of a steam power plant", "thermodynamics rankine cycle components boiler turbine condenser pump work heat flow schematic", String.raw`
 const B = exchanger([0, 2.4], {label: "boiler", w: 3, h: 1, color: "red"}), T = turbine([4.2, 0], {}), C = exchanger([0, -2.4], {label: "condenser", w: 3, h: 1, color: "blue"}), P = pump([-4.2, 0], {});
@@ -19,9 +19,9 @@ connect(B, T, {via: [[4.2, 2.4]]}); connect(T, C, {via: [[4.2, -2.4]]}); connect
 arrow([1.1, 3.8], [1.1, 2.95], {color: "red", label: "q_{in}", side: "right"}); arrow([1.1, -2.95], [1.1, -3.8], {color: "blue", label: "q_{out}", side: "right"}); arrow([4.85, 0], [6.2, 0], {label: "w_t"}); arrow([-6.2, 0], [-4.65, 0], {label: "w_p", side: "left"});
 [[-4.2, 1.5, "2", "left"], [4.2, 1.5, "3", "right"], [4.2, -1.5, "4", "right"], [-4.2, -1.5, "1", "left"]].forEach(([x, y, n, side]) => note(n, [x, y], side, {color: "green"})); words("turbine", [2.8, 0]); words("pump", [-3.2, 0]);`),
   example("otto-pv", "Ideal Otto cycle on a p-v diagram", "thermodynamics otto gasoline engine compression ratio isentropic constant volume heat addition efficiency piston", String.raw`
-const r = param("compression ratio", 8, {min: 5, max: 12, step: 1}), k = 1.4, p1 = 100, T1 = 300, T3 = 2000, T2 = T1 * r ** (k - 1), p2 = p1 * r ** k, p3 = p2 * T3 / T2, p4 = p3 / r ** k;
+const r = param("compression ratio", 8, {min: 5, max: 12, step: 1}), k = 1.4, p1 = 100, T1 = 300, T3 = 2500, T2 = T1 * r ** (k - 1), p2 = p1 * r ** k, p3 = p2 * T3 / T2, p4 = p3 / r ** k;
 const ax = axes({x: [0, 1.15, 0.2], y: [0, p3 * 1.1], xLabel: "$v / v_1$", yLabel: "$p$ (kPa)"}), a = 1 / r;
-ax.curve(t => { const v = 1 + (a - 1) * t; return [v, p1 / v ** k]; }, {color: "blue", arrow: 0.6}); ax.line([a, p2], [a, p3], {color: "red", arrow: 0.5}); ax.plot(v => p3 * (a / v) ** k, {from: a, to: 1, color: "yellow", arrow: 0.5}); ax.line([1, p4], [1, p1], {color: "teal"});
+ax.curve(t => { const v = 1 + (a - 1) * t; return [v, p1 / v ** k]; }, {color: "blue", arrow: 0.6}); ax.line([a, p2], [a, p3], {color: "red", arrow: 0.5}); ax.plot(v => p3 * (a / v) ** k, {from: a, to: 1, color: "yellow", arrow: 0.5}); ax.line([1, p4], [1, p1], {color: "teal", arrow: 0.75});
 ax.dot(1, p1, {label: "1", side: "right"}); ax.dot(a, p2, {label: "2", side: "left"}); ax.dot(a, p3, {label: "3", side: "up"}); ax.dot(1, p4, {label: "4", side: "up-right"}); tell("thermal efficiency", 1 - r ** (1 - k));`),
   example("diesel-pv", "Ideal Diesel cycle on a p-v diagram", "thermodynamics diesel engine cutoff ratio constant pressure heat addition compression ratio", String.raw`
 const r = 16, rc = 2.2, k = 1.4, a = 1 / r, p2 = r ** k, p4 = rc ** k; const ax = axes({x: [0, 1.1, 0.2], y: [0, 55, 10], xLabel: "$v / v_1$", yLabel: "$p / p_1$"});

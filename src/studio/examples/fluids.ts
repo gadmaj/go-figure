@@ -31,9 +31,9 @@ dim([-6.8, 0], [-6.8, R], "R"); note("u(r)", [-3, 0.8], "up-right", {color: "blu
 const y0 = -2, d = x => 0.62 * sqrt(x), L = 10.5, X = -5; hatch([X, y0], [X + L, y0], {side: "down"});
 path(linspace(0, 1, 60).map(t => [X + L * t * t, y0 + d(L * t * t)]), {dash: true, color: "yellow"}); note("\\delta(x)", [X + 8.8, y0 + d(8.8)], "up", {color: "yellow"});
 for (const [x, n] of [[2.2, "x_1"], [6.4, "x_2"]]) {
-  const h = d(x), u = s => 1.5 * (1.5 * min(s, 1) - 0.5 * min(s, 1) ** 3); line([X + x, y0], [X + x, y0 + 1.7 * h], {color: "muted", width: 2});
-  for (const s of [0.2, 0.4, 0.6, 0.8, 1, 1.3]) arrow([X + x, y0 + s * h], [X + x + u(s), y0 + s * h], {color: "blue", width: 2.5});
-  path(linspace(0, 1.6, 40).map(s => [X + x + u(s), y0 + s * h]), {color: "blue"}); note(n, [X + x, y0 - 0.2], "down");
+  const h = d(x), u = s => 1.5 * (1.5 * min(s, 1) - 0.5 * min(s, 1) ** 3); line([X + x, y0], [X + x, y0 + 1.25 * h], {color: "muted", width: 2});
+  for (const s of [0.2, 0.4, 0.6, 0.8, 1]) arrow([X + x, y0 + s * h], [X + x + u(s), y0 + s * h], {color: "blue", width: 2.5});
+  path(linspace(0, 1.15, 40).map(s => [X + x + u(s), y0 + s * h]), {color: "blue"}); note(n, [X + x, y0 - 0.2], "down");
 }
 for (const y of [0.8, 1.6, 2.4]) arrow([-6.9, y], [-5.4, y], {color: "lightblue"}); note("U_\\infty", [-6.1, 2.4], "up", {color: "lightblue"}); dim([X, -3.3], [X + L, -3.3], "L");`),
   example("pump-system-curve", "Pump curve and system curve with the operating point", "fluid mechanics turbomachinery pump head flow rate system curve operating point efficiency NPSH", String.raw`
