@@ -7,7 +7,10 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsx --test tests/*.test.ts",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "sheet": "tsx tools/sheet.ts"
   },
   "repository": {
     "type": "git",
@@ -23,16 +26,19 @@
   "homepage": "https://github.com/gadmaj/go-figure#readme",
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",
-    "jsxgraph": "^1.14.4",
     "manim-web": "^0.42.0",
     "mathjax-full": "^3.2.1",
-    "mupdf": "^1.28.6"
+    "mupdf": "^1.28.6",
+    "typebox": "1.4.9"
   },
   "devDependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "learnharness-plugin-api": "file:.sdk",
+    "three": "0.186.1",
     "tsx": "^4.23.16",
-    "typebox": "^1.4.9",
     "typescript": "^6.0.3"
   }
 }

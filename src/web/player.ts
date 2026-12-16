@@ -26,8 +26,7 @@ class Figure extends Mobject {
     const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), material); this.mesh.frustumCulled = false; this.fill(this.mesh.geometry); return this.mesh;
   }
-  protected override _createCopy() { return new Figure(this.template, this.values, () => {}); }
-  override copy() { return this._createCopy(); }
+  override copy() { return new Figure(this.template, this.values, () => {}); }
   override normalizeTransform() { return this; }
   override dispose() { this.mesh?.geometry.dispose(); (this.mesh?.material as THREE.Material | undefined)?.dispose(); super.dispose(); }
 }

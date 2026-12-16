@@ -25,6 +25,8 @@ export function typeset(source: string): Label {
   const html = adaptor.innerHTML(document.convert(source, { display: false }));
   const error = /data-mjx-error="([^"]*)"/.exec(html);
   if (error) throw new Error(`Invalid label "${source}": ${error[1]}`);
+  // Characters missing from the TeX fonts would need a system font, which the reviewer's picture does not have.
+  if (html.includes("<text")) throw new Error(`The label "${source}" has characters that cannot be drawn. Use plain letters or TeX.`);
   const open = /^<svg[^>]*viewBox="([^"]+)"[^>]*>/.exec(html);
   if (!open) throw new Error(`Could not typeset "${source}".`);
   const viewBox = open[1]!.split(" ").map(Number) as Label["viewBox"];
@@ -37,5 +39,6 @@ export function typeset(source: string): Label {
 /** Plain words as TeX text. MathJax text mode shows % # & _ literally; only
  * characters that would start a command, group or math are replaced. */
 export function words(value: string): string {
-  return `\\text{${value.replace(/[\\{}$]/g, " ")}}`;
+  const plain = value.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+  return `\\text{${plain.replace(/[\\{}$]/g, " ")}}`;
 }

@@ -75,6 +75,17 @@ export class Canvas {
     typeset(tex); // Reject bad TeX while the values can still be corrected.
     this.shapes.push({ kind: "label", tex, at, size, color, anchor, rotate, halo, opacity });
   }
+  /** How far the drawing runs past the canvas edge, in pixels. */
+  overflow(): number {
+    let worst = 0;
+    const see = (x: number, y: number) => { worst = Math.max(worst, -x, -y, x - this.width, y - this.height); };
+    for (const s of this.shapes) {
+      if (s.kind === "path") { for (const p of s.points) see(p[0], p[1]); continue; }
+      const t = typeset(s.tex), w = t.width * s.size, h = t.height * s.size / 2, x = s.anchor === "start" ? 0 : s.anchor === "end" ? -w : -w / 2, a = s.rotate * Math.PI / 180;
+      for (const [dx, dy] of [[x, -h], [x + w, -h], [x, h], [x + w, h]] as const) see(s.at[0] + dx * Math.cos(a) - dy * Math.sin(a), s.at[1] + dx * Math.sin(a) + dy * Math.cos(a));
+    }
+    return worst;
+  }
   toSvg(title: string, description: string): string {
     const body = this.shapes.map(s => {
       if (s.kind === "path") {
