@@ -11,10 +11,10 @@ export const extra = (o: object): Extra => { let e = extras.get(o); if (!e) extr
 export interface Item { paths: number[][][]; fill?: string; fillOpacity: number; stroke?: string; strokeOpacity: number; width: number; dash?: readonly [number, number]; z: number; source: VMobject; /** Offset of a label that was moved to a free place. */ move?: readonly [number, number] }
 export interface View { scale: number; x: number; y: number }
 export const HOME: View = { scale: 1, x: 0, y: 0 };
-const lengthOf = (p: number[][]) => { let s = 0; for (let i = 3; i < p.length; i += 3) s += Math.hypot(p[i]![0]! - p[i - 3]![0]!, p[i]![1]! - p[i - 3]![1]!); return s; };
+export const lengthOf = (p: number[][]) => { let s = 0; for (let i = 3; i < p.length; i += 3) s += Math.hypot(p[i]![0]! - p[i - 3]![0]!, p[i]![1]! - p[i - 3]![1]!); return s; };
 const mid = (a: number[], b: number[], t: number) => [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t];
 /** The first part of a path, `keep` long. */
-function cut(p: number[][], keep: number): number[][] {
+export function cut(p: number[][], keep: number): number[][] {
   const out = [p[0]!]; for (let i = 3; i < p.length; i += 3) {
     const [a, b, c, d] = [p[i - 3]!, p[i - 2]!, p[i - 1]!, p[i]!], l = Math.hypot(d[0]! - a[0]!, d[1]! - a[1]!); if (l <= keep) { out.push(b, c, d); keep -= l; continue; }
     if (keep > 0) { const t = keep / l, q = mid(a, b, t), r = mid(b, c, t), s = mid(c, d, t), u = mid(q, r, t), v = mid(r, s, t); out.push(q, u, mid(u, v, t)); } break;

@@ -4,6 +4,7 @@ import * as M from "manim-web";
 import { Box3, Group, Object3D, Vector3 } from "three";
 import type { Outline } from "../draw/glyphs.ts";
 import { extra } from "./paint.ts";
+import * as effects from "./effects.ts";
 import { COLORS, escapeWords, hex } from "./kit.ts";
 type Any = any; // manim-web's private members
 const SIZE = 0.5 / 48; // manim-web font units to frame units
@@ -32,7 +33,7 @@ let patched = false;
 function patch() {
   if (patched) return; patched = true; const T = M.MathTex.prototype as Any, W = M.Text.prototype as Any, sizeOf = (o: Any, tex: string) => o._targetHeight ? o._targetHeight / (outline(tex).height || 1) : o._fontSize * SIZE;
   T._render = async function (this: Any) { const size = sizeOf(this, this._latex); this.remove(...this.children); this.add(letters(this._latex, size, safeColor(this._color), this._svgFillOpacity, this._anchor)); this._renderCompleted = true; };
-  T._renderMultiPart = async function (this: Any, parts: string[]) { const size = sizeOf(this, parts.join("")), gap = 0.06 * size, w = parts.map(p => outline(p).width * size), total = w.reduce((a, b) => a + b, 0) + gap * (parts.length - 1); let x = this._anchor === "left" ? 0 : this._anchor === "right" ? -total : -total / 2; this.remove(...this.children); this._parts = parts.map((p, i) => { const g = new (M.MathTex as Any)._PartGroup(this); g._latex = p; g._color = this._color; const l = letters(p, size, safeColor(this._color), this._svgFillOpacity); l.shift([x + w[i]! / 2, 0, 0]); x += w[i]! + gap; g.add(l); this.add(g); return g; }); this._renderCompleted = true; };
+  T._renderMultiPart = async function (this: Any, parts: string[]) { const size = sizeOf(this, parts.join("")), gap = 0.06 * size, w = parts.map(p => (outline(p).width + (/^\s*([=<>+-]|\\(le|leq|ge|geq|ne|neq|approx|equiv|sim|to|cdot|times|pm|Rightarrow|rightarrow|implies|in))\s*$/.test(p) ? 0.4 : 0)) * size), base = outline(parts.join(" ")).base * size, total = w.reduce((a, b) => a + b, 0) + gap * (parts.length - 1); let x = this._anchor === "left" ? 0 : this._anchor === "right" ? -total : -total / 2; this.remove(...this.children); this._parts = parts.map((p, i) => { const g = new (M.MathTex as Any)._PartGroup(this); g._latex = p; g._color = this._color; const l = letters(p, size, safeColor(this._color), this._svgFillOpacity); l.shift([x + w[i]! / 2, base - outline(p).base * size, 0]); x += w[i]! + gap; g.add(l); this.add(g); return g; }); this._renderCompleted = true; };
   T.waitForRender = async function () {}; T.setLatex = function (this: Any, v: string | string[]) { this._isMultiPart = Array.isArray(v); this._latexParts = Array.isArray(v) ? [...v] : null; this._latex = Array.isArray(v) ? v.join("") : v; void (Array.isArray(v) ? this._renderMultiPart(v) : this._render()); return Promise.resolve(); };
   const V = M.VMobject.prototype as Any; V._createThreeObject = function (this: Any) { const g = new Group(); this._updateGeometry(g); this._geometryDirty = false; return g; }; V._syncMaterialToThree = function (this: Any) { if (this._geometryDirty && this._threeObject) { this._updateGeometry(this._threeObject); this._geometryDirty = false; } };
   V._updateGeometry = function (this: Any, g: Group) { const old = g.children.find(c => c instanceof Extent) as Extent | undefined; if (old) old.geometry.boundingBox = null; else g.add(new Extent(this)); };
@@ -63,7 +64,7 @@ class Reveal extends M.Animation {
   override finish() { this.interpolate(1); super.finish(); if (!this.back) for (const p of this.parts) extra(p).reveal = undefined; }
 }
 const reveal = (back = false) => class extends Reveal { constructor(o: M.Mobject, options: Any = {}) { super(o, options, back); } };
-const REPLACED: Record<string, unknown> = { DoubleArrow, CurvedArrow, Create: reveal(), Write: reveal(), DrawBorderThenFill: reveal(), ShowCreation: reveal(), GrowArrow: reveal(), AddTextLetterByLetter: reveal(), Uncreate: reveal(true), Unwrite: reveal(true) };
+const REPLACED: Record<string, unknown> = { DoubleArrow, CurvedArrow, Create: reveal(), Write: reveal(), DrawBorderThenFill: reveal(), ShowCreation: reveal(), GrowArrow: reveal(), AddTextLetterByLetter: reveal(), Uncreate: reveal(true), Unwrite: reveal(true), Circumscribe: effects.Circumscribe, Flash: effects.Flash, FocusOn: effects.FocusOn, ShowPassingFlash: effects.ShowPassingFlash, ShowPassingFlashWithThinningStrokeWidth: effects.ShowPassingFlash, Broadcast: effects.Broadcast, TransformMatchingTex: effects.TransformMatchingTex };
 const SOLID = /^(Surface3D|Sphere|Cube|Cylinder|Cone|Torus|Prism|ThreeDAxes|Arrow3D|Line3D|Dot3D|Box3D|ImplicitSurface|ParametricSurface|Surface|Text3D)$/;
 const TEXTY = /^(MathTex|Tex|Text|MarkupText|Title|Paragraph|Code)$/;
 const AWAY = /Exporter|Audio|Video|Midi|Gamepad|Lottie|WebXR|Speech|ImageMobject|ImageLayer|^(Player|Scene|.*Scene|Renderer|Voiceover|Typst|MathTypst|SVGMobject|ModelMobject|Controls|Slider|Draggable|Clickable|Hoverable|OrbitControls|MasterTimeline|AriaNarrator|MathTexImage|SingleStringMathTex)$/;
@@ -75,7 +76,7 @@ function tidy(name: string, args: Any[]): Any[] {
   if (name === "Table" && Array.isArray(args[0]?.data ?? args[0])) { const { data, ...rest } = Array.isArray(args[0]) ? { data: args[0], ...args[1] } : args[0]; return [{ ...rest, data: data.map((r: Any[]) => r.map(v => v instanceof M.Mobject ? v : new M.Text({ text: String(v), fontSize: 36 }))) }]; }
   if (/Matrix$/.test(name) && args[0] && !Array.isArray(args[0]) && Array.isArray(args[0].data ?? args[0].matrix)) { const { data, matrix, ...rest } = args[0]; return [data ?? matrix, rest]; }
   if (/Table$/.test(name) && Array.isArray(args[0])) return [{ ...args[1], data: args[0] }];
-  if (name === "Flash" && Array.isArray(args[0])) { const d = new M.Dot({ point: vec(args[0]) as never, radius: 0.01 }); return [d, args[1]]; }
+  if (/^(Flash|FocusOn)$/.test(name) && Array.isArray(args[0])) { const d = new M.Dot({ point: vec(args[0]) as never, radius: 0.01 }); return [d, args[1]]; }
   if (name === "ScaleInPlace" && typeof args[1] === "number") return [args[0], { scaleFactor: args[1] }];
   if (name === "ApplyMatrix") { const m = args.find(a => Array.isArray(a)), o = args.find(a => a instanceof M.Mobject); if (m && o) return [o, { matrix: m.map((r: number[]) => [...r, 0].slice(0, 3)).concat(m.length === 2 ? [[0, 0, 1]] : []) }]; }
   if (name === "CyclicReplace" && args[0] instanceof M.Mobject) return [args.filter(a => a instanceof M.Mobject)];

@@ -19,6 +19,8 @@ If no figure passes the check, you get a question that works without one. The ch
 
 When a question comes from your problem sheet, slides or book, you do not get a screenshot of it. The stronger model reads the original first, even if it is a skewed photo. It lists everything the figure must keep and what would give the answer away, such as a solution written next to it. The fast model then draws a clean version, and the stronger model compares the two. The figure names the file and page it came from.
 
+If the file is in one of your course folders, naming it in the chat is enough.
+
 Photographs of real things are the exception. They are shown as they are, and you can turn that off with **Include photos**.
 
 ## What it can draw
@@ -41,7 +43,7 @@ You can change the figure's values and see what happens. This stays locked until
 
 You need LearnHarness 0.9.0 or later, with a Cheap model and a Vision model set in its settings.
 
-1. Download `go-figure-0.2.0.zip` from [Releases](https://github.com/gadmaj/go-figure/releases).
+1. Download the newest ZIP from [Releases](https://github.com/gadmaj/go-figure/releases). This page describes 0.2.0, which is not released yet. Until then you can build it yourself with `npm run package`.
 2. In LearnHarness, open Settings, Community plugins and leave Restricted mode. Use the folder button next to Installed plugins to open the plugins folder.
 3. Extract the ZIP there. You should now have `plugins/go-figure/dist/manifest.json`.
 4. Refresh Installed plugins and turn on go figure!.

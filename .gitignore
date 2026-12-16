@@ -6,3 +6,4 @@ data/
 bench/results/raw/
 site-dist
 release/
+__pycache__/

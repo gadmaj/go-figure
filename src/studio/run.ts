@@ -4,6 +4,7 @@ import type { Outline } from "../draw/glyphs.ts";
 import { COLORS, createKit, hex, ramp, SERIES, type Host, type Param } from "./kit.ts";
 import { createParts } from "./parts.ts";
 import { manimNames, useOutlines } from "./manim.ts";
+import { useStage } from "./effects.ts";
 import * as maths from "./maths.ts";
 import { water } from "./water.ts";
 import { symbols } from "./symbols.ts";
@@ -41,7 +42,7 @@ export interface Session { scene: M.Scene; list(): Item[]; view: View; params: P
 export async function execute(input: Input, engine: Engine, clock?: Clock, started?: (s: Session) => void): Promise<Session> {
   if (input.code.length > LIMITS.code) throw new Error(`The code is ${input.code.length} characters long. Keep it under ${LIMITS.code}.`);
   const outline = (tex: string) => { if (tex.length > 400) throw new Error(`A label is ${tex.length} characters long. Keep labels short.`); return engine.outline(symbols(tex)); }; useOutlines(outline); names ??= manimNames();
-  const scene = new M.Scene(undefined as never, { headless: true, width: 960, height: 540 } as never), session: Session = { scene, list: () => items(scene.mobjects), view: HOME, params: [], animated: false, notes: [], dt: 1 / 60, seconds: 0 }; let total = 0;
+  const scene = new M.Scene(undefined as never, { headless: true, width: 960, height: 540 } as never), session: Session = { scene, list: () => items(scene.mobjects), view: HOME, params: [], animated: false, notes: [], dt: 1 / 60, seconds: 0 }; let total = 0; useStage(scene);
   const has = (o: M.Mobject) => [...scene.mobjects].includes(o), settle = () => { for (const s of kit.spaces) s.flush(); };
   const run = async (list: unknown[]): Promise<void> => {
     session.animated = true; settle(); const anims = list.flat().filter(Boolean).map(a => { const b = typeof a === "object" && "build" in (a as object) ? (a as any).build() : a; try { return b instanceof M.Animation ? b : (M as any).prepareAnimation(b) as M.Animation; } catch { throw new Error("play() takes animations, such as Create(shape), FadeIn(shape) or shape.animate.shift([1, 0, 0])."); } }); if (!anims.length) return;

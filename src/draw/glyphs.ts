@@ -1,7 +1,7 @@
 // Formula outlines as Bezier curves, so a label can be a manim-web shape. Units: 1 is one em, y up, centred on 0,0.
 import { typeset } from "./tex.ts";
 /** Each outline is x,y pairs: start, then two handles and an end for every curve. */
-export interface Outline { width: number; height: number; paths: number[][] }
+export interface Outline { width: number; height: number; /** Where the line of writing is, above or below the middle. */ base: number; paths: number[][] }
 type M = [number, number, number, number]; // scale x, scale y, move x, move y
 const cache = new Map<string, Outline>();
 function curves(d: string): [number, number][][] {
@@ -35,5 +35,5 @@ export function outline(tex: string): Outline {
     } else if (name === "path") { const list = curves(get("d") ?? ""); if (list.length) { turn = Math.sign(list.reduce((s, p) => Math.abs(area(p)) > Math.abs(s) ? area(p) : s, 0)) || 1; put(m, list); } }
     else { /* A bar behind an operator must turn the same way as its glyph, or the overlap becomes a hole. */ const x = num("x"), y = num("y"), w = num("width"), h = num("height"), c: [number, number][] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], q = Math.sign(area(c)) === turn ? c : c.reverse(); put(m, [q.flatMap((p, i) => i ? [[q[i - 1]![0] + (p[0] - q[i - 1]![0]) / 3, q[i - 1]![1] + (p[1] - q[i - 1]![1]) / 3], [q[i - 1]![0] + 2 * (p[0] - q[i - 1]![0]) / 3, q[i - 1]![1] + 2 * (p[1] - q[i - 1]![1]) / 3], p] as [number, number][] : [p])]); }
   }
-  const made = { width: t.width, height: t.height, paths }; if (cache.size > 800) cache.clear(); cache.set(tex, made); return made;
+  const made = { width: t.width, height: t.height, base: Math.round((vy + vh / 2) * 10) / 1e4, paths }; if (cache.size > 800) cache.clear(); cache.set(tex, made); return made;
 }

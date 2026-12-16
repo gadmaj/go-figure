@@ -43,6 +43,17 @@ test("a value can be changed without loading the engine again", { timeout: 60_00
 test("movement becomes finished frames at 30 per second or more", { timeout: 60_000 }, async () => {
   const code = "await motion(2, t => { dot([4 * t, 0]); line([0, 0], [4 * t, 0]); });"; assert.equal((await draw(code)).animated, true); const film = await studio.film({ code }); assert.ok(film.fps >= 30); assert.ok(Math.abs(film.seconds - 2) < 0.2); assert.ok(film.frames.length >= 58); assert.ok(film.paths.length < film.frames.length * 4);
 });
+test("manim-web's effects show while they play and leave nothing behind", { timeout: 120_000 }, async () => {
+  const a = "const a = new Square({sideLength: 2}); scene.add(a); ";
+  for (const [code, after] of [["Circumscribe(a)", 1], ["Flash([1, 1])", 1], ["FocusOn(a)", 1], ["ShowPassingFlash(a)", 1], ["Broadcast(a)", 1], ["Indicate(a)", 1], ["FadeOut(a)", 0]] as const) {
+    const f = await studio.film({ code: `circle([4, 0], 1); ${a}await play(new ${code}); await wait(0.3);` }), count = f.frames.map(x => x.length); assert.ok(new Set(f.frames.map(x => x.join())).size > 10, `${code} moves`);
+    if (!/Indicate|FadeOut/.test(code)) assert.ok(count[Math.floor(count.length * 0.4)]! > 2, `${code} adds something`); assert.ok(count.at(-1)! <= 2 + after * (code.startsWith("Flash") ? 1 : 0), `${code} clears up`);
+  }
+  const f = await studio.film({ code: 'const t = new MathTex({latex: ["a", "+", "b"]}), u = new MathTex({latex: ["b", "+", "a"]}); scene.add(t); await play(new TransformMatchingTex(t, u)); await wait(0.3);' }); assert.equal(f.frames.at(-1)!.length, 3); assert.ok(new Set(f.frames.map(x => x.join())).size > 10);
+});
+test("an incline has its angle at the slope and the mass on the block", async () => {
+  assert.deepEqual([...(await draw('incline(25, {label: "25^\\\\circ", mass: "m"});')).texts].sort(), ["25^\\circ", "m"]);
+});
 test("the steam tables agree with printed ones", async () => {
   const d = await draw('const a = water.state({p: 10, x: 0}), b = water.state({p: 8000, T: 500}); tell(a.T.toFixed(1), a.h.toFixed(0), b.h.toFixed(0), b.s.toFixed(2)); circle([0, 0], 1);'), [T, h, h3, s3] = d.notes.join(" ").match(/[\d.]+/g)!.map(Number); assert.ok(Math.abs(T! - 45.8) < 0.3); assert.ok(Math.abs(h! - 191.8) < 1); assert.ok(Math.abs(h3! - 3399.5) < 4); assert.ok(Math.abs(s3! - 6.727) < 0.02);
 });
