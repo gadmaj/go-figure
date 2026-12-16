@@ -21,6 +21,12 @@ const n = (value: number) => {
 const attr = (value: string) => value.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const stroked = ({ color = COLORS.ink, width = 2.5, dash, opacity = 1 }: Stroke) => ({ color, width, dash, opacity });
 
+function labelSvg(s: Extract<Shape, { kind: "label" }>): string {
+  const t = typeset(s.tex), w = t.width * s.size, h = t.height * s.size, x = s.anchor === "start" ? 0 : s.anchor === "end" ? -w : -w / 2;
+  const box = s.halo ? `<rect x="${n(x - 4)}" y="${n(-h / 2 - 3)}" width="${n(w + 8)}" height="${n(h + 6)}" rx="4" fill="${COLORS.paper}" fill-opacity="0.85"/>` : "";
+  return `<g transform="translate(${n(s.at[0])} ${n(s.at[1])})${s.rotate ? ` rotate(${n(s.rotate)})` : ""}" color="${attr(s.color)}"${s.opacity === 1 ? "" : ` opacity="${n(s.opacity)}"`}>${box}<svg x="${n(x)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" viewBox="${t.viewBox.join(" ")}" overflow="visible">${t.body}</svg></g>`;
+}
+
 /** Drawing surface in pixels. Only fixed shapes exist, so no markup can enter from a spec. */
 export class Canvas {
   readonly shapes: Shape[] = [];
@@ -75,10 +81,12 @@ export class Canvas {
         const line = s.stroke ? ` stroke="${attr(s.stroke.color)}" stroke-width="${n(s.stroke.width)}" stroke-linecap="round" stroke-linejoin="round"${s.stroke.dash ? ` stroke-dasharray="${s.stroke.dash.map(n).join(" ")}"` : ""}${s.stroke.opacity === 1 ? "" : ` stroke-opacity="${n(s.stroke.opacity)}"`}` : "";
         return `<path d="M${s.points.map(p => `${n(p[0])} ${n(p[1])}`).join("L")}${s.closed ? "Z" : ""}" ${s.fill ? `fill="${attr(s.fill)}" fill-opacity="${n(s.fillOpacity)}"` : `fill="none"`}${line}/>`;
       }
-      const t = typeset(s.tex), w = t.width * s.size, h = t.height * s.size, x = s.anchor === "start" ? 0 : s.anchor === "end" ? -w : -w / 2;
-      const box = s.halo ? `<rect x="${n(x - 4)}" y="${n(-h / 2 - 3)}" width="${n(w + 8)}" height="${n(h + 6)}" rx="4" fill="${COLORS.paper}" fill-opacity="0.85"/>` : "";
-      return `<g transform="translate(${n(s.at[0])} ${n(s.at[1])})${s.rotate ? ` rotate(${n(s.rotate)})` : ""}" color="${attr(s.color)}"${s.opacity === 1 ? "" : ` opacity="${n(s.opacity)}"`}>${box}<svg x="${n(x)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" viewBox="${t.viewBox.join(" ")}" overflow="visible">${t.body}</svg></g>`;
+      return labelSvg(s);
     }).join("");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(this.width)} ${n(this.height)}" width="${n(this.width)}" height="${n(this.height)}" role="img"><title>${attr(title)}</title><desc>${attr(description)}</desc><rect width="100%" height="100%" rx="10" fill="${COLORS.paper}"/>${body}</svg>`;
+  }
+  /** Only the labels, for layering over a separately drawn figure. */
+  labelsSvg(): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(this.width)} ${n(this.height)}" aria-hidden="true">${this.shapes.map(s => s.kind === "label" ? labelSvg(s) : "").join("")}</svg>`;
   }
 }

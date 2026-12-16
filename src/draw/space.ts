@@ -21,7 +21,7 @@ export class Space {
   depth(v: Vec) { return dot(v, this.eye); }
   private push(depth: number, paint: () => void) { this.queue.push({ depth, paint }); }
   /** Split into short pieces so a line can pass behind and in front of a surface. */
-  curve(points: readonly Vec[], stroke: Stroke = {}, piece = 6) { for (let i = 0; i < points.length - 1; i += piece) { const part = points.slice(i, i + piece + 1); this.push(Math.max(...part.map(p => this.depth(p))) + 0.02, () => this.c.polyline(part.map(p => this.at(p)), stroke)); } }
+  curve(points: readonly Vec[], stroke: Stroke = {}, piece = 6) { for (let i = 0; i < points.length - 1; i += piece) { const part = points.slice(i, i + piece + 1); this.push(Math.max(...part.map(p => this.depth(p))) + 0.08, () => this.c.polyline(part.map(p => this.at(p)), stroke)); } }
   line(a: Vec, b: Vec, stroke: Stroke = {}, pieces = 8) { this.curve(Array.from({ length: pieces + 1 }, (_, i) => add(a, sub(b, a), i / pieces)), stroke, 1); }
   arrow(a: Vec, b: Vec, stroke: Stroke = {}) { this.push(Math.max(this.depth(a), this.depth(b)) + 0.05, () => this.c.arrow(this.at(a), this.at(b), stroke)); }
   dot(v: Vec, r = 6, color: string = COLORS.yellow) { this.push(this.depth(v) + 0.1, () => this.c.dot(this.at(v), r, color)); }
