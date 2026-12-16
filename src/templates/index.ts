@@ -8,5 +8,6 @@ import { solid } from "./solid.ts";
 import { computing } from "./computing.ts";
 import { learning } from "./learning.ts";
 import { materials } from "./materials.ts";
-export const TEMPLATES: readonly Template[] = [eutectic, ...materials, ...linear, ...calculus, ...physics, ...signals, ...solid, ...computing, ...learning];
+import { crystals } from "./crystals.ts";
+export const TEMPLATES: readonly Template[] = [eutectic, ...materials, ...crystals, ...linear, ...calculus, ...physics, ...signals, ...solid, ...computing, ...learning];
 export const findTemplate = (id: string) => TEMPLATES.find(t => t.id === id);

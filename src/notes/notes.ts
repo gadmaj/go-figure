@@ -38,7 +38,7 @@ export const NOTES: readonly Note[] = [
 - $T(\text{K})=T(^\circ\text{C})+273.15$
 - $1$ in $=25.4$ mm, $\;1$ lbf $=4.448$ N, $\;1$ ksi $=6.895$ MPa, $\;1$ atm $=101.325$ kPa
 ` },
-  { id: "right-hand-rule", title: "Right-hand rule", subject: "Physics", figures: [{ templateId: "right-hand-rule", values: { rule: "cross product", showNames: true } }, { templateId: "right-hand-rule", values: { rule: "curl", showNames: true } }], text: r`
+  { id: "right-hand-rule", title: "Right-hand rule", subject: "Physics", figures: [{ templateId: "right-hand-rule", values: { rule: "cross product", showNames: true, showResult: true } }, { templateId: "right-hand-rule", values: { rule: "curl", showNames: true, showResult: true } }], text: r`
 Use your **right** hand.
 
 - **Cross product** $\vec a\times\vec b$: point the index finger along $\vec a$ and the middle finger along $\vec b$. The thumb points along $\vec a\times\vec b$.
@@ -48,7 +48,7 @@ Use your **right** hand.
 
 Order matters: $\vec a\times\vec b=-\,\vec b\times\vec a$.
 ` },
-  { id: "complex-numbers", title: "Imaginary and complex numbers", subject: "Mathematics", text: r`
+  { id: "complex-numbers", title: "Imaginary and complex numbers", subject: "Mathematics", figures: [{ templateId: "complex-plane", values: { real: 3, imaginary: 2, showName: true, showModulus: true, showAngle: true, showValues: false, showConjugate: true } }], text: r`
 The **imaginary unit** $i$ is defined by $i^2=-1$.
 
 - Powers repeat every four: $i^1=i,\; i^2=-1,\; i^3=-i,\; i^4=1$
@@ -155,7 +155,7 @@ Circumference of a circle: $2\pi r$. Cube diagonals: face $a\sqrt2$, body $a\sqr
 - Capacitor: $Q=CV$, energy $\frac12CV^2$
 - Force on a charge: $\vec F=q(\vec E+\vec v\times\vec B)$
 ` },
-  { id: "crystal-structures", title: "Crystal structures", subject: "Materials and chemistry", text: r`
+  { id: "crystal-structures", title: "Crystal structures", subject: "Materials and chemistry", figures: [{ templateId: "crystal-plane", values: { plane: { h: 1, k: 1, l: 1 }, showIndices: true, showIntercepts: true } }, { templateId: "crystal-plane", values: { direction: { u: 1, v: 1, w: 0 }, showIndices: true, showIntercepts: false } }], text: r`
 | | Atoms per cell | Coordination number | Packing factor | Edge and atomic radius |
 |---|---|---|---|---|
 | Simple cubic | 1 | 6 | 0.52 | $a=2R$ |

@@ -44,7 +44,7 @@ export const solid: Template[] = [
   template({ id: "cone-cylinder-volume", title: "Cone inside a cylinder", subject: "geometry", covers: ["cylinder-cone-volume"], seconds: 5, use: "A cone holds one third of the cylinder with the same base and height.", schema: Type.Object({ showRatio: Type.Boolean() }, closed), example: { showRatio: true }, describe: () => "A cone inside a cylinder with the same base and height.",
     scene(c, v, t) { const s = new Space(c, 135, turn(t), 0.3, [380, 265]); s.surface((u, q) => [Math.cos(u), Math.sin(u), q], [0, TAU], [-1.2, 1.2], 32, 1, COLORS.blue, 0.2); s.surface((u, q) => [(1 - q) * Math.cos(u), (1 - q) * Math.sin(u), -1.2 + 2.4 * q], [0, TAU], [0, 1], 32, 8, COLORS.yellow, 0.8); for (const z of [-1.2, 1.2]) s.curve(many(64, q => [Math.cos(TAU * q), Math.sin(TAU * q), z]), { color: COLORS.blue }); s.flush(); if (v.showRatio) c.label("V_{\\text{cone}}=\\tfrac13 V_{\\text{cylinder}}", [380, 28], { size: 22 }); } }),
   template({ id: "right-hand-rule", title: "Right-hand rule", subject: "physics", seconds: 6, use: "A right hand for a cross product (index along a, middle along b, thumb along a×b), a magnetic force, or fingers curling around a current or rotation axis.",
-    schema: Type.Object({ rule: Type.Union([Type.Literal("cross product"), Type.Literal("magnetic force"), Type.Literal("curl")]), showNames: Type.Boolean({ description: "False when the learner must name the directions." }) }, closed), example: { rule: "cross product", showNames: true },
+    schema: Type.Object({ rule: Type.Union([Type.Literal("cross product"), Type.Literal("magnetic force"), Type.Literal("curl")]), showNames: Type.Boolean({ description: "False when the learner must name the directions." }), showResult: Type.Boolean({ description: "Draw the arrow on the thumb. False when its direction is the answer." }) }, closed), example: { rule: "cross product", showNames: true, showResult: true },
     describe: v => v.rule === "curl" ? "A right hand with its thumb along an axis and its fingers curling counterclockwise around it, seen from the tip of the thumb." : "A right hand with the index finger, middle finger and thumb at right angles to each other.",
     scene(c, v, t) {
       const curl = v.rule === "curl", s = new Space(c, curl ? 150 : 165, -0.55 + 0.7 * (t - 1), 0.42, curl ? [380, 300] : [330, 320]), skin = "#c9a58a", edge = "#5d4436";
@@ -52,10 +52,10 @@ export const solid: Template[] = [
       const arrow = (a: Vec, b: Vec, color: string, name: string, offset: Point = [0, 0]) => { s.arrow(a, b, { color, width: 6 }); if (v.showNames) s.label(name, b, offset, { size: 25, color, halo: true }); };
       if (curl) {
         const ring = (r: number, z: number, from: number, to: number) => many(24, q => [r * Math.cos(from + (to - from) * q), r * Math.sin(from + (to - from) * q), z] as Vec);
-        s.curve([[0, 0, -1.25], [0, 0, 0]], { color: COLORS.yellow, width: 6 }); s.flush();
+        if (v.showResult) s.curve([[0, 0, -1.25], [0, 0, 0]], { color: COLORS.yellow, width: 6 }); s.flush();
         finger([...ring(0.5, -0.02, -3.5, -2.7)].map(p => [p[0], p[1], p[2]] as Vec), 100);
         for (const z of [-0.39, -0.14, 0.11, 0.36]) finger(ring(0.5, z, -2.9, 0.75), 32);
-        finger([[-0.52, -0.1, 0.2], [-0.46, -0.12, 0.62], [-0.44, -0.1, 1.15]], 36); s.flush(); arrow([0, 0, 0.27], [0, 0, 1.65], COLORS.yellow, "I", [26, 4]);
+        finger([[-0.52, -0.1, 0.2], [-0.46, -0.12, 0.62], [-0.44, -0.1, 1.15]], 36); s.flush(); if (v.showResult) arrow([0, 0, 0.27], [0, 0, 1.65], COLORS.yellow, "I", [26, 4]);
         for (const r of [0.95, 1.3]) { s.curve(ring(r, 0, 0.9, 0.9 + TAU * 0.96), { color: COLORS.blue, width: 3 }, 4); const e = 0.9 + TAU * 0.96; s.arrow([r * Math.cos(e - 0.1), r * Math.sin(e - 0.1), 0], [r * Math.cos(e + 0.08), r * Math.sin(e + 0.08), 0], { color: COLORS.blue, width: 5 }); }
         if (v.showNames) s.label("\\vec B", [1.3, 0.3, 0], [34, 6], { size: 25, color: COLORS.blue, halo: true });
       } else {
@@ -63,7 +63,7 @@ export const solid: Template[] = [
         for (const z of [-0.5, -0.29]) finger([[-0.1, 0, z], [0.1, 0.22, z], [0, 0.42, z], [-0.28, 0.36, z]], 32);
         finger([[-0.1, 0, -0.05], [0.04, 0.2, -0.05], [0.04, 0.95, -0.05]], 34); finger([[-0.15, 0, 0.15], [1, 0, 0.15]], 34); finger([[-0.95, 0, 0.05], [-0.68, 0.06, 0.45], [-0.62, 0.06, 1]], 38);
         const [a, b, f] = v.rule === "cross product" ? ["\\vec a", "\\vec b", "\\vec a\\times\\vec b"] : ["\\vec v", "\\vec B", "\\vec F"];
-        arrow([1.02, 0, 0.15], [1.75, 0, 0.15], COLORS.blue, a!, [26, 4]); arrow([0.04, 0.98, -0.05], [0.04, 1.75, -0.05], COLORS.green, b!, [20, -16]); arrow([-0.62, 0.06, 1.02], [-0.62, 0.06, 1.65], COLORS.red, f!, [8, -20]);
+        arrow([1.02, 0, 0.15], [1.75, 0, 0.15], COLORS.blue, a!, [26, 4]); arrow([0.04, 0.98, -0.05], [0.04, 1.75, -0.05], COLORS.green, b!, [20, -16]); if (v.showResult) arrow([-0.62, 0.06, 1.02], [-0.62, 0.06, 1.65], COLORS.red, f!, [8, -20]);
       }
       s.flush();
     } }),

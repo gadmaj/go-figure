@@ -59,16 +59,17 @@ export const linear = [
       if (v.showDeterminant) c.label(`\\det A=${num(det)}`, [690, 50], { size: 19, color: COLORS.yellow, opacity: span(t, 0.8, 1) });
     } }),
   template({ id: "eigenvectors", title: "Eigenvectors keep their direction", subject: "linear-algebra", covers: ["eigenvector-stretch"], seconds: 5,
-    use: "Vectors on an eigenline only stretch while an ordinary vector turns. Needs real eigenvalues.",
-    schema: Type.Object({ matrix, showValues: Type.Boolean({ description: "Label the eigenvalues." }) }, { additionalProperties: false }), example: { matrix: { a: 2, b: 1, c: 1, d: 2 }, showValues: true },
+    use: "Eigenvectors before and after a 2x2 map: on their eigenline they only stretch, while an ordinary vector turns. Needs real eigenvalues.",
+    schema: Type.Object({ matrix, showValues: Type.Boolean({ description: "Label the eigenvalues." }), showBefore: Type.Boolean({ description: "Also draw each vector as it was before the map." }), showOrdinary: Type.Boolean({ description: "Add a vector that is not an eigenvector, for comparison." }) }, { additionalProperties: false }), example: { matrix: { a: 2, b: 1, c: 1, d: 2 }, showValues: true, showBefore: true, showOrdinary: true },
     check: v => eigen(v.matrix).length ? [] : ["This matrix has no real eigenvalues, so it has no eigenlines to draw."],
     describe: v => `Eigenlines of the matrix with rows (${v.matrix.a}, ${v.matrix.b}) and (${v.matrix.c}, ${v.matrix.d}), compared with an ordinary vector that changes direction.`,
     scene(c, v, t) {
       const m = v.matrix, map = between(m, span(t, 0.15, 0.85)), pairs = eigen(m), other: Point = [Math.cos(1.25), Math.sin(1.25)];
       const ax = plane(c, reachOf(between(m, 1)(other), ...pairs.map(p => between(m, 1)(p.vector))), { left: 125, top: 5, right: 635, bottom: 515 }), r = ax.x.max;
+      const before = (p: Point) => c.arrow(ax.at(0, 0), ax.at(...p), { color: COLORS.ink, width: 2.5 });
       warped(c, ax, map, r);
-      pairs.forEach((p, i) => { const color = [COLORS.yellow, COLORS.teal][i]!, k = r / Math.max(...p.vector.map(Math.abs)); c.line(ax.at(-k * p.vector[0], -k * p.vector[1]), ax.at(k * p.vector[0], k * p.vector[1]), { color, width: 1.6, dash: [7, 7] }); arrow(c, ax, map(p.vector), color); if (v.showValues) c.label(`\\lambda_${i + 1}=${num(p.value)}`, [690, 45 + 34 * i], { size: 19, color }); });
-      arrow(c, ax, map(other), COLORS.pink); c.label(tex(m), [10, 40], { size: 19, halo: true, anchor: "start" });
+      pairs.forEach((p, i) => { const color = [COLORS.yellow, COLORS.teal][i]!, k = r / Math.max(...p.vector.map(Math.abs)); c.line(ax.at(-k * p.vector[0], -k * p.vector[1]), ax.at(k * p.vector[0], k * p.vector[1]), { color, width: 1.6, dash: [7, 7] }); arrow(c, ax, map(p.vector), color); if (v.showBefore && t > 0.05) before(p.vector); if (v.showValues) c.label(`\\lambda_${i + 1}=${num(p.value)}`, [690, 45 + 34 * i], { size: 19, color }); });
+      if (v.showOrdinary) { arrow(c, ax, map(other), COLORS.pink); if (v.showBefore && t > 0.05) before(other); } if (v.showBefore) { c.arrow([20, 488], [52, 488], { color: COLORS.ink, width: 2.5 }); c.label("\\text{before}", [60, 488], { size: 17, anchor: "start" }); } c.label(tex(m), [10, 40], { size: 19, halo: true, anchor: "start" });
     } }),
   template({ id: "vectors-in-plane", title: "Vectors in the plane", subject: "linear-algebra", covers: ["plane-vector", "cartesian-plane"], seconds: 4,
     use: "One or two vectors with components, or their sum. Also points on the coordinate plane.",
