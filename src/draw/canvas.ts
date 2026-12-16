@@ -23,6 +23,20 @@ export class Canvas {
   }
   line(a: Point, b: Point, stroke: Stroke = {}) { this.parts.push(`<path d="M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}" fill="none" ${this.stroke(stroke)}/>`); }
   polyline(points: readonly Point[], stroke: Stroke = {}) { this.parts.push(`<path d="M${points.map(p => `${n(p[0])} ${n(p[1])}`).join("L")}" fill="none" ${this.stroke(stroke)}/>`); }
+  /** Smooth curve through data points that never overshoots them (monotone cubic along `along`). */
+  curve(points: readonly Point[], stroke: Stroke = {}, along: 0 | 1 = 0) {
+    if (points.length < 3) return this.polyline(points, stroke);
+    const other = along === 0 ? 1 : 0, p = points[0]![along] <= points.at(-1)![along] ? points : [...points].reverse();
+    const d = p.slice(1).map((q, i) => (q[other] - p[i]![other]) / (q[along] - p[i]![along]));
+    const m = p.map((_, i) => i === 0 ? d[0]! : i === p.length - 1 ? d.at(-1)! : d[i - 1]! * d[i]! <= 0 ? 0 : 2 * d[i - 1]! * d[i]! / (d[i - 1]! + d[i]!));
+    const at = (a: number, b: number) => along === 0 ? `${n(a)} ${n(b)}` : `${n(b)} ${n(a)}`;
+    let path = `M${at(p[0]![along], p[0]![other])}`;
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1]!, b = p[i]!, h = (b[along] - a[along]) / 3;
+      path += `C${at(a[along] + h, a[other] + h * m[i - 1]!)} ${at(b[along] - h, b[other] - h * m[i]!)} ${at(b[along], b[other])}`;
+    }
+    this.parts.push(`<path d="${path}" fill="none" ${this.stroke(stroke)}/>`);
+  }
   polygon(points: readonly Point[], fill: string, opacity = 0.25, stroke?: Stroke) { this.parts.push(`<path d="M${points.map(p => `${n(p[0])} ${n(p[1])}`).join("L")}Z" fill="${attr(fill)}" fill-opacity="${n(opacity)}" ${stroke ? this.stroke(stroke) : ""}/>`); }
   circle(c: Point, r: number, fill = "none", stroke?: Stroke) { this.parts.push(`<circle cx="${n(c[0])}" cy="${n(c[1])}" r="${n(r)}" fill="${attr(fill)}" ${stroke ? this.stroke(stroke) : ""}/>`); }
   arrow(a: Point, b: Point, stroke: Stroke = {}) {

@@ -51,7 +51,9 @@ export const eutectic = template({
     const c = new Canvas(760, 520, "Pb–Sn phase diagram", `Lead-tin phase diagram with ${v.alloys.length} marked alloy point(s) at ${v.temperature} degrees Celsius.`);
     const ax = new Axes(c, { min: 0, max: 100, step: 20 }, { min: 0, max: 350, step: 50 });
     ax.frame(words("Composition (wt% Sn)"), "\\text{Temperature }(^\\circ\\text{C})", words("Pb–Sn phase diagram"));
-    for (const curve of [liquidusLeft, liquidusRight, solidusLeft, solidusRight, solvusLeft, solvusRight, [[18.3, 183], [97.8, 183]] as Curve]) c.polyline(curve.map(p => ax.at(...p)), { width: 3 });
+    for (const curve of [liquidusLeft, liquidusRight]) c.curve(curve.map(p => ax.at(...p)), { width: 3 });
+    for (const curve of [solidusLeft, solidusRight, solvusLeft, solvusRight]) c.curve(curve.map(p => ax.at(...p)), { width: 3 }, 1);
+    c.line(ax.at(18.3, 183), ax.at(97.8, 183), { width: 3 });
     if (v.showFieldLabels) for (const [tex, x, y] of [["L", 62, 285], ["\\alpha", 6, 205], ["\\alpha + L", 27, 222], ["\\beta + L", 84, 196], ["\\alpha + \\beta", 55, 75]] as const) c.label(tex, ax.at(x, y), { size: 25 });
     if (v.showFieldLabels) { c.label("\\beta", ax.at(91, 110), { size: 25 }); c.arrow([ax.at(92.5, 110)[0], ax.at(0, 110)[1]], ax.at(99.3, 110), { width: 1.5 }); }
     const tie = v.showTieLine && v.alloys[0] ? tieLine(v.alloys[0].composition, v.temperature) : undefined;

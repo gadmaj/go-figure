@@ -34,8 +34,8 @@ export function typeset(source: string): Label {
   return label;
 }
 
-/** Plain words as TeX text, with TeX specials escaped. */
+/** Plain words as TeX text. MathJax text mode shows % # & _ literally; only
+ * characters that would start a command, group or math are replaced. */
 export function words(value: string): string {
-  const escaped = value.replace(/[\\{}$&#^_%~]/g, c => c === "\\" ? "\\backslash " : c === "~" || c === "^" ? " " : `\\${c}`);
-  return `\\text{${escaped}}`;
+  return `\\text{${value.replace(/[\\{}$]/g, " ")}}`;
 }
