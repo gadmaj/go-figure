@@ -1,5 +1,6 @@
 // Finds figures and photos in PDFs. Runs in its own thread so the app stays responsive.
 import fs from "node:fs";
+import path from "node:path";
 import { createHash } from "node:crypto";
 import * as mupdf from "mupdf";
 export type Box = [number, number, number, number];
@@ -93,14 +94,15 @@ export function scan(file: string): ScanResult {
     return { hash, pages, found };
   } finally { doc.destroy(); }
 }
-/** The picture at `box`, `width` pixels wide. */
-export function crop(file: string, number: number, box: Box | null, width: number): Uint8Array {
+/** The picture at `box`, `width` pixels wide. `part` takes a piece of it, as fractions from 0 to 1. */
+export function crop(file: string, number: number, box: Box | null, width: number, part?: Box): Uint8Array {
   const bytes = fs.readFileSync(file), picture = IMAGE.exec(file)?.[1]?.toLowerCase().replace(/^jpg$/, "jpeg");
   const doc = mupdf.Document.openDocument(bytes, picture ? `image/${picture}` : "application/pdf");
   try {
+    const count = doc.countPages(); if (number < 1 || number > count) throw new Error(`${path.basename(file)} has ${count} page${count === 1 ? "" : "s"}, so there is no page ${number}.`);
     const page = doc.loadPage(number - 1);
     try {
-      const b = picture || !box ? page.getBounds() as Box : box, scale = Math.min(6, width / (b[2] - b[0]));
+      const a = picture || !box ? page.getBounds() as Box : box, w = a[2] - a[0], h = a[3] - a[1], b: Box = part ? [a[0] + part[0] * w, a[1] + part[1] * h, a[0] + part[2] * w, a[1] + part[3] * h] : a, scale = Math.min(6, width / (b[2] - b[0]), 2400 / (b[3] - b[1]));
       const map = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, Math.round((b[2] - b[0]) * scale), Math.round((b[3] - b[1]) * scale)], false);
       try { map.clear(255); const device = new mupdf.DrawDevice([scale, 0, 0, scale, -b[0] * scale, -b[1] * scale], map); page.run(device, mupdf.Matrix.identity); device.close(); device.destroy(); return map.asPNG().slice(); } finally { map.destroy(); }
     } finally { page.destroy(); }
@@ -114,4 +116,9 @@ export function text(file: string, limit = 40000): { pages: number; text: string
     for (let i = 0; i < pages && out.length < limit; i++) { const page = doc.loadPage(i); try { out += lines(page).map(l => l.text).join("\n") + "\n\n"; } finally { page.destroy(); } }
     return { pages, text: out.slice(0, limit) };
   } finally { doc.destroy(); }
+}
+/** The text of each page, to find the one with a given problem. */
+export function pages(file: string): string[] {
+  const doc = mupdf.Document.openDocument(fs.readFileSync(file), "application/pdf");
+  try { if (doc.needsPassword()) throw new Error("This PDF has a password."); return Array.from({ length: Math.min(doc.countPages(), 1500) }, (_, i) => { try { const page = doc.loadPage(i); try { return lines(page).map(l => l.text).join("\n").slice(0, 6000); } finally { page.destroy(); } } catch { return ""; } }); } finally { doc.destroy(); }
 }

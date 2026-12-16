@@ -4,17 +4,17 @@ import { Type } from "typebox";
 import type { PluginBackendContext } from "learnharness-plugin-api";
 import { CHOICE, ChoiceAnswer, ChoicePayload, DEFAULTS, PREPARE, WRITTEN, WrittenAnswer, WrittenPayload, type ChoiceAnswer as Choice, type FigureRecord, type ModelChoice, type Progress, type Settings, type Step } from "./contract.ts";
 import { initPng, toPng } from "./draw/png.ts";
-import { findTemplate } from "./templates/index.ts";
-import { renderSvg } from "./templates/types.ts";
-import { facts } from "./templates/facts.ts";
 import { builtin } from "./server/catalogue.ts";
 import { Libraries, draw as drawLibrary, entries as libraryEntries, loadLibrary } from "./server/libraries.ts";
 import { Notes, checkSheet } from "./server/notes.ts";
 import { Pdf } from "./server/pdf.ts";
+import { findOriginal, type Named } from "./server/original.ts";
 import { makeFigure, type Ask } from "./server/pipeline.ts";
 import { tutorInstructions } from "./server/prompts.ts";
 import { Sources } from "./server/sources.ts";
+import { Shelf } from "./server/shelf.ts";
 import { Store } from "./server/store.ts";
+import { Studio } from "./server/studio.ts";
 
 type Level = NonNullable<ModelChoice["thinkingLevel"]>;
 const LEVELS: Level[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -25,6 +25,8 @@ export function nearest(wanted: Level, supported: readonly string[]): Level | un
 }
 const object = (value: unknown): Record<string, unknown> => { if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected an object."); return value as Record<string, unknown>; };
 const string = (value: unknown, name: string): string => { if (typeof value !== "string" || !value) throw new Error(`${name} is required.`); return value; };
+/** The start of a brief as a title, cut between words. */
+export const short = (brief: string) => { const s = brief.replace(/\s+/g, " ").trim().split(/(?<=[a-z)][.;:])\s/)[0]!.replace(/[.;:,]+$/, ""); return s.length <= 80 ? s : `${s.slice(0, 80).replace(/[\s,;:.]+\S*$/, "")}…`; };
 function folderList(value: unknown, name: string): string[] {
   if (!Array.isArray(value) || value.length > 40 || value.some(v => typeof v !== "string")) throw new Error(`${name} must be a list of folders.`);
   return [...new Set((value as string[]).map(v => v.trim()).filter(Boolean).map(v => { const full = path.resolve(v.replace(/^~(?=$|[\\/])/, process.env.HOME ?? process.env.USERPROFILE ?? "~")); if (!path.isAbsolute(v) && !v.startsWith("~")) throw new Error(`Use the full path of the folder: ${v}`); if (!fs.existsSync(full) || !fs.statSync(full).isDirectory()) throw new Error(`Folder not found: ${v}`); return full; }))];
@@ -52,10 +54,11 @@ export function applySettings(old: Settings, change: unknown): Settings {
 export function activate(ctx: PluginBackendContext): void {
   const store = new Store(ctx.dataDirectory), pdf = new Pdf(path.join(ctx.directory, "worker.mjs")), libraries = new Libraries(path.join(ctx.directory, "libraries"));
   const sources = new Sources(path.join(ctx.dataDirectory, "sources.json"), pdf, status => ctx.events.emit("index", status));
+  const engine = path.join(ctx.directory, "studio.mjs"), studio = new Studio(engine), explorer = new Studio(engine, true), shelf = new Shelf(path.join(ctx.dataDirectory, "shelf.json"));
   const png = () => initPng(() => fs.readFileSync(path.join(ctx.directory, "assets", "resvg.wasm")));
   const notes = new Notes(() => store.settings().sheets, pdf);
   const progress = new Map<string, Progress>(), running = new Map<string, AbortController>();
-  ctx.cleanup(() => { sources.stop(); for (const r of running.values()) r.abort(); return pdf.dispose(); });
+  ctx.cleanup(() => { sources.stop(); for (const r of running.values()) r.abort(); return Promise.all([pdf.dispose(), studio.dispose(), explorer.dispose()]).then(() => {}); });
 
   const models = async () => {
     const catalog = await ctx.inference.catalog(), settings = store.settings();
@@ -66,12 +69,14 @@ export function activate(ctx: PluginBackendContext): void {
     };
     const drawer = pick(settings.drawer, "cheap", "low"), reviewer = pick(settings.reviewer, "vision", "medium");
     if (!reviewer.vision) throw new Error(`${reviewer.name} cannot look at pictures, so it cannot check figures. Pick another checking model.`);
-    return { drawer, reviewer };
+    // Reading an original takes more thought than checking a drawing.
+    const levels = catalog.models.find(m => m.provider === reviewer.provider && m.id === reviewer.id)?.supportedLevels ?? [], analyst = { ...reviewer, thinkingLevel: nearest("high", levels) };
+    return { drawer, reviewer, analyst };
   };
   const ask = (chosen: Awaited<ReturnType<typeof models>>): Ask => async (who, systemPrompt, messages, signal) => {
     const { provider, id, thinkingLevel } = chosen[who], timestamp = Date.now();
     const reply = await ctx.inference.complete({ model: { provider, id, thinkingLevel }, purpose: "user", signal, context: { systemPrompt, messages: messages.map(m => m.role === "user"
-      ? { role: "user" as const, timestamp, content: [{ type: "text" as const, text: m.text }, ...(m.png ? [{ type: "image" as const, mimeType: "image/png", data: Buffer.from(m.png).toString("base64") }] : [])] }
+      ? { role: "user" as const, timestamp, content: [{ type: "text" as const, text: m.text }, ...(!m.png ? [] : Array.isArray(m.png) ? m.png : [m.png]).map(p => ({ type: "image" as const, mimeType: "image/png", data: Buffer.from(p).toString("base64") }))] }
       // Earlier replies go back as quoted text, so no provider-specific history is needed.
       : { role: "user" as const, timestamp, content: [{ type: "text" as const, text: `Your earlier reply was:\n${m.text}` }] }) } });
     if (reply.stopReason === "error" || reply.stopReason === "aborted") throw new Error(reply.errorMessage || "The model call failed.");
@@ -82,36 +87,37 @@ export function activate(ctx: PluginBackendContext): void {
     brief: Type.String({ minLength: 10, maxLength: 4000, description: "What the figure shows: every object, number, unit, name and axis it needs." }),
     question: Type.String({ minLength: 3, maxLength: 2000, description: "The question you plan to ask with it." }),
     hide: Type.Optional(Type.String({ maxLength: 1500, description: "What must not be visible because it gives away the answer, as one plain sentence." })),
+    source: Type.Optional(Type.Object({ file: Type.String({ minLength: 1, maxLength: 1000, description: "Full path of the PDF or picture. For a file in the learner's course folders, its name is enough." }), page: Type.Optional(Type.Integer({ minimum: 1, description: "Page of the PDF, counted from 1. Leave out if you do not know it." })), figure: Type.Optional(Type.String({ maxLength: 200, description: "Which figure on the page, such as \"Problem 7\" or \"Figure 3.2\"." })) }, { additionalProperties: false, description: "Where the figure already exists in the learner's material. It is redrawn cleanly with the same content." })),
     section: Type.String({ minLength: 1, maxLength: 160, description: "Title of the current plan section. Figures are grouped by it." }),
   }, { additionalProperties: false });
   ctx.registerTools({ agents: ["teacher", "prober"], create: ({ chatId }) => [{
     name: PREPARE, label: "Prepare a figure", parameters, executionMode: "sequential" as const,
-    description: "Make and check a figure before asking a question that needs one. Waits until the figure is ready, then returns it with a figureId for the go_figure question tools.",
-    async execute(toolCallId: string, input: { brief: string; question: string; hide?: string; section: string }, signal?: AbortSignal) {
+    description: "Draw and check a new figure before asking a question that needs one, or redraw one from the learner's files. Waits until the figure is ready, then returns it with a figureId for the go_figure question tools.",
+    async execute(toolCallId: string, input: { brief: string; question: string; hide?: string; source?: Named; section: string }, signal?: AbortSignal) {
       const startedAt = Date.now(), settings = store.settings(), control = new AbortController(), limit = AbortSignal.timeout(settings.maxSeconds * 1000), both = AbortSignal.any([control.signal, limit, ctx.signal, ...(signal ? [signal] : [])]);
       const report = (stage: Progress["stage"], more: Partial<Progress> = {}) => { const p: Progress = { toolCallId, chatId, stage, startedAt, ...more }; progress.set(toolCallId, p); ctx.events.emit("progress", p); };
       const without = (stage: "skipped" | "none", why: string, steps: Step[] = []) => { report(stage, { note: why }); return { content: [{ type: "text" as const, text: `No figure: ${why} ${stage === "skipped" ? "Ask" : "Ask for a simpler figure once, or ask"} a question that works without a figure, and do not mention a missing one.` }], details: { stage, note: why, steps, seconds: (Date.now() - startedAt) / 1000 } }; };
-      running.set(toolCallId, control); report("looking");
+      running.set(toolCallId, control); report(input.source ? "reading" : "drawing"); studio.warm();
       try {
-        await png(); const chosen = await models(), enabled = libraries.enabled(settings.customLibraries, settings.libraries);
+        await png(); const chosen = await models(), enabled = libraries.enabled(settings.customLibraries, settings.libraries), query = `${input.brief} ${input.question}`, original = input.source ? await findOriginal(input.source, query, pdf, () => Sources.files(settings.folders.filter(f => fs.existsSync(f)), both)) : undefined;
         const result = await makeFigure(input, {
-          ask: ask(chosen), modelName: who => chosen[who].name, entries: [...builtin, ...libraryEntries(enabled)],
-          async draw(entry, values, s) {
-            if (entry.template) { const svg = renderSvg(entry.template, values); return { svg, png: toPng(svg) }; }
-            const library = enabled.find(l => l.manifest.id === entry.libraryId)!; return drawLibrary(library, entry.id.slice(entry.libraryId!.length + 1), values, s, file => pdf.crop(file, 1, null));
-          },
-          sources: query => settings.useSources ? sources.find(query, settings.realImages) : Promise.resolve([]),
-          progress: stage => report(stage),
+          ask: ask(chosen), modelName: who => chosen[who].name, drawerSees: chosen.drawer.vision, moves: settings.animations, original, templates: builtin, libraries: libraryEntries(enabled),
+          run: (code, title, alt) => studio.draw({ code }, title, alt), png: svg => toPng(svg),
+          library: (entry, values, s) => drawLibrary(enabled.find(l => l.manifest.id === entry.libraryId)!, entry.id.slice(entry.libraryId!.length + 1), values, s, file => pdf.crop(file, 1, null)),
+          shelf: q => shelf.find(input.section, q), sources: q => settings.useSources ? sources.find(q, settings.realImages) : Promise.resolve([]), progress: stage => report(stage),
         }, both);
         if (!result.ok) return without("none", result.reason, result.steps);
-        const { entry, source, steps, picture, leftOut = [] } = result, costs = steps.map(s => s.cost), record: FigureRecord = {
-          version: 1, id: Store.newId(), chatId, createdAt: new Date().toISOString(), section: input.section, brief: input.brief, answered: false, steps, seconds: (Date.now() - startedAt) / 1000, cost: costs.every(c => c !== null) ? costs.reduce((a, b) => a! + b!, 0) : null,
-          ...(source ? { kind: "source", title: source.caption || source.file, description: source.caption || `Picture from ${source.file}, page ${source.page}.`, source: { file: source.file, path: source.path, page: source.page, caption: source.caption, kind: source.kind } }
-            : { kind: entry!.template ? "template" : "library", title: entry!.title, description: entry!.template ? entry!.template.describe(result.values as never) : entry!.title, templateId: entry!.id, libraryId: entry!.libraryId, values: result.values }),
+        const { entry, source, steps, picture, made, leftOut } = result, costs = steps.map(s => s.cost), title = short(input.brief), record: FigureRecord = {
+          version: 1, id: Store.newId(), chatId, createdAt: new Date().toISOString(), section: input.section, brief: input.brief, answered: false, steps, seconds: (Date.now() - startedAt) / 1000, cost: costs.every(c => c !== null) ? costs.reduce((a, b) => a! + b!, 0) : null, ...(source ? { source } : {}),
+          ...(made ? { kind: "drawing", title, description: made.alt || title, code: made.code, params: made.drawing.params, animated: made.drawing.animated }
+            : entry ? { kind: "library", title: entry.title, description: entry.title, templateId: entry.id, libraryId: entry.libraryId, values: result.values }
+              : { kind: "source", title: source!.caption || source!.file, description: source!.caption || `Picture from ${source!.file}, page ${source!.page}.` }),
         };
         store.save(record, picture); report("done", { figureId: record.id });
-        const known = entry?.template ? facts(entry.id, result.values) : "", origin = source ? `Unchanged picture from the learner's file ${source.file}, page ${source.page}. Name this source in your question.` : `Template ${entry!.id} with values ${JSON.stringify(result.values)}.${known ? `\nComputed from these values, for you only: ${known}.` : ""}${leftOut.length ? `\nNot drawn, so say it in the question if the learner needs it: ${leftOut.join("; ")}.` : ""}`;
-        return { content: [{ type: "text" as const, text: `figureId: ${record.id}\n${origin}\nThe learner will see this picture with your question. Base the question and its answer on what it shows.` }, { type: "image" as const, data: Buffer.from(picture.png).toString("base64"), mimeType: "image/png" }], details: { stage: "done", figureId: record.id, seconds: record.seconds } };
+        if (made) { shelf.add(input.section, title, input.brief, made.code); if (made.drawing.animated && settings.animations) void explorer.film({ code: made.code }).then(f => store.saveFilm(record.id, f), () => {}); }
+        const told = [made ? source ? `Redrawn from ${source.file}, page ${source.page}.` : "A new drawing for this request." : entry ? `Library template ${entry.id} with values ${JSON.stringify(result.values)}.` : `Unchanged photograph from the learner's file ${source!.file}, page ${source!.page}. Name this source in your question.`,
+          made?.drawing.texts.length ? `Labels in it: ${made.drawing.texts.join(", ").slice(0, 900)}.` : "", made?.drawing.notes.length ? `Computed by the drawing, for you only: ${made.drawing.notes.join("; ")}. Check these before you rely on them.` : "", result.problem ? `The problem as the file states it: ${result.problem}` : "", leftOut.length ? `Not drawn, so say it in the question if the learner needs it: ${leftOut.join("; ")}.` : ""].filter(Boolean).join("\n");
+        return { content: [{ type: "text" as const, text: `figureId: ${record.id}\n${told}\nThe learner will see this picture with your question. Base the question and its answer on what it shows.` }, { type: "image" as const, data: Buffer.from(picture.png).toString("base64"), mimeType: "image/png" }], details: { stage: "done", figureId: record.id, seconds: record.seconds } };
       } catch (error) {
         if (ctx.signal.aborted || signal?.aborted) { report("none", { note: "Stopped." }); throw error; }
         if (control.signal.aborted) return without("skipped", "The learner skipped it.");
@@ -164,7 +170,15 @@ export function activate(ctx: PluginBackendContext): void {
   ctx.handle("index", () => sources.read());
   ctx.handle("index.update", () => { void sources.update(store.settings().folders).catch(() => {}); return sources.read(); });
   ctx.handle("figure", input => store.view(string(object(input).id, "id")));
-  ctx.handle("figures", input => { const chatId = object(input ?? {}).chatId; return store.list().filter(f => chatId === undefined || f.chatId === chatId).map(({ brief: _, ...f }) => ({ ...f, animated: !!(f.templateId && findTemplate(f.templateId)?.seconds) })); });
+  ctx.handle("figures", input => { const chatId = object(input ?? {}).chatId; return store.list().filter(f => chatId === undefined || f.chatId === chatId).map(({ brief: _, code: _code, params: _params, steps: _steps, ...f }) => f); });
+  /** A drawing with other values. Only after its question is answered, because trying values can give the answer away. */
+  const explored = (input: unknown) => {
+    const { id, params } = object(input), f = store.get(string(id, "id")); if (!f?.code) throw new Error("This figure cannot be changed."); if (!f.answered) throw new Error("Answer the question first.");
+    const given = object(params ?? {}), own = f.params ?? [], values = Object.fromEntries(own.map(p => { const v = given[p.name]; return [p.name, typeof v === typeof p.value && (typeof v !== "number" || Number.isFinite(v)) ? v as number | boolean : p.value]; })); return { f, values, first: own.every(p => values[p.name] === p.value) };
+  };
+  ctx.handle("figure.change", async input => { const { f, values } = explored(input), d = await explorer.draw({ code: f.code!, params: values }, f.title, f.description); return { svg: d.svg }; });
+  ctx.handle("figure.film", async input => { const { f, values, first } = explored(input), old = first ? store.film(f.id) : undefined; if (old) return old; const film = await explorer.film({ code: f.code!, params: values }); if (first) store.saveFilm(f.id, film); return film; });
+  ctx.handle("shelf", () => shelf.count()); ctx.handle("shelf.clear", () => { shelf.clear(); return shelf.count(); });
   ctx.handle("figure.delete", input => { store.remove(string(object(input).id, "id")); ctx.events.emit("figures"); return null; });
   ctx.handle("progress", input => progress.get(string(object(input).toolCallId, "toolCallId")) ?? null);
   ctx.handle("skip", input => { running.get(string(object(input).toolCallId, "toolCallId"))?.abort(); return null; });

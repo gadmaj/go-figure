@@ -3,7 +3,7 @@
   "id": "go-figure",
   "name": "go figure!",
   "icon": "shapes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "0.9.0",
   "author": "gadmaj",
   "description": "Puts a checked figure in the same card as its question, so you see the diagram before you answer.",

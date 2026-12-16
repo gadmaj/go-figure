@@ -14,9 +14,18 @@ export async function mountFigure(container: HTMLElement, ctx: Ctx, id: string, 
   if (signal.aborted) return; status.textContent = "";
   const picture = () => { if ("svg" in figure.picture) { const holder = el(doc, "div", "gf-still"); holder.innerHTML = figure.picture.svg; return holder; } const img = el(doc, "img", "gf-still"); img.src = figure.picture.png; img.alt = figure.description; return img; };
   stage.append(picture());
-  if (figure.source) root.append(el(doc, "figcaption", "gf-credit", `From ${figure.source.file}, page ${figure.source.page}`));
+  if (figure.source) root.append(el(doc, "figcaption", "gf-credit", `${figure.kind === "drawing" ? "Redrawn from" : "From"} ${figure.source.file}, page ${figure.source.page}`));
   const bar = el(doc, "div", "gf-bar"), panel = el(doc, "div", "gf-controls"); root.append(bar, panel);
   if (!large) ctx.ui.mountButton(bar, { label: "Enlarge", variant: "ghost", size: "sm", onClick() { ctx.ui.openSurface({ title: figure.title, background: "opaque", content(body, inner) { const wide = el(doc, "div", "gf-large"); body.append(wide); void mountFigure(wide, ctx, id, { signal: inner, unlocked, large: true }); } }, { signal }); } }, { signal });
+  if (unlocked && figure.kind === "drawing") {
+    const plays = !!figure.animated && figure.animations, start = plays ? figure.params?.length ? "Play and change values" : "Play" : "Change values"; if (!plays && !figure.params?.length) return; let close: (() => void) | undefined, ticket = 0;
+    const mine = { stop() { ticket++; close?.(); close = undefined; stage.replaceChildren(picture()); button.update({ label: start }); } };
+    const button = ctx.ui.mountButton(bar, { label: start, variant: "secondary", size: "sm", async onClick() {
+      if (close) return mine.stop(); playing?.stop(); playing = mine; const now = ++ticket, { explore } = await import("./drawing.ts"); if (signal.aborted || now !== ticket) return;
+      close = explore(stage, panel, ctx, figure, svg => { const holder = el(doc, "div", "gf-still"); holder.innerHTML = svg; stage.replaceChildren(holder); }, signal); button.update({ label: "Back to the question's figure" });
+    } }, { signal });
+    signal.addEventListener("abort", () => { close?.(); if (playing === mine) playing = undefined; }, { once: true }); return;
+  }
   if (!unlocked || figure.kind !== "template" || !figure.templateId) return;
 
   let player: Player | undefined, values = figure.values, opened = false;

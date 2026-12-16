@@ -39,11 +39,11 @@ export function registerSettings(ctx: PluginFrontendContext) {
     let state: State; try { state = await ctx.call<State>("settings"); } catch (e) { root.append(el(doc, "p", "gf-status", message(e))); return; } if (signal.aborted) return;
     const save = async (change: Partial<Settings>) => { state.settings = await ctx.call<Settings>("settings.save", change); };
 
-    const files = section(root, "Your course files", "go figure! looks here first for a diagram or photo that fits the question. Files stay where they are. When one is used, its picture goes to the models you chose.");
+    const files = section(root, "Your course files", "go figure! looks here for a diagram that fits the question and draws a clean copy of it. A photo is shown unchanged. Files stay where they are. When one is used, its picture goes to the models you chose.");
     const toggles = el(doc, "div"); files.append(toggles);
     const rows = () => [
-      { type: "toggle" as const, key: "useSources", label: "Use pictures from my files", value: state.settings.useSources, async onChange(v: boolean) { await save({ useSources: v }); sourceRows.update({ rows: rows() }); } },
-      { type: "toggle" as const, key: "realImages", label: "Include photos", description: "Real images, such as a photo of a robot kicking. Turn off to use only diagrams.", value: state.settings.realImages, async onChange(v: boolean) { await save({ realImages: v }); sourceRows.update({ rows: rows() }); } },
+      { type: "toggle" as const, key: "useSources", label: "Use figures from my files", value: state.settings.useSources, async onChange(v: boolean) { await save({ useSources: v }); sourceRows.update({ rows: rows() }); } },
+      { type: "toggle" as const, key: "realImages", label: "Include photos", description: "Real images, such as a photo of a robot kicking, shown as they are. Diagrams are always redrawn.", value: state.settings.realImages, async onChange(v: boolean) { await save({ realImages: v }); sourceRows.update({ rows: rows() }); } },
     ];
     const sourceRows = ctx.ui.mountSettingsRows(toggles, { rows: rows() }, { signal });
     folders(files, ctx.ui, "Course folder", "folder", () => state.settings.folders, next => save({ folders: next }), signal);
@@ -56,7 +56,7 @@ export function registerSettings(ctx: PluginFrontendContext) {
     folders(given, ctx.ui, "Provided file", "file", () => state.settings.sheets, next => save({ sheets: next }), signal);
     const builtIn = el(doc, "div"); given.append(builtIn); const seeNotes = ctx.ui.mountDisclosure(builtIn, { label: "See the built-in notes", expanded: false, onChange: expanded => seeNotes.update({ expanded }), content(inner, s) { const box = el(doc, "div", "gf-notes"); inner.append(box); void ctx.call<NoteInfo[]>("notes", { ids: "all" }).then(all => { if (!s.aborted) noteList(box, ctx, all.filter(n => !n.own), s); }, e => { box.textContent = message(e); }); } }, { signal });
 
-    const models = section(root, "Models", "One model fills in the figure and another checks it. By default these are your Cheap and Vision models from LearnHarness.");
+    const models = section(root, "Models", "One model draws the figure by writing code. Another checks it, and reads the figures in your files first. By default these are your Cheap and Vision models from LearnHarness.");
     const problem = el(doc, "p", "gf-status", state.models.problem); models.append(problem);
     for (const [key, name, level] of [["drawer", "Draws", "low"], ["reviewer", "Checks and corrects", "medium"]] as const) {
       const row = el(doc, "div", "gf-model"), own = el(doc, "div", "gf-row"); row.append(el(doc, "strong", "", name), own); models.append(row); let inner = new AbortController();
@@ -69,10 +69,13 @@ export function registerSettings(ctx: PluginFrontendContext) {
     }
     const limit = el(doc, "div"); models.append(limit); const limitRows = () => [{ type: "number" as const, key: "maxSeconds", label: "Longest wait for a figure, in seconds", description: "After this, the tutor asks a question without a figure.", min: 20, max: 600, step: 10, value: state.settings.maxSeconds, async onChange(v: number) { await save({ maxSeconds: v }); limitMount.update({ rows: limitRows() }); } }], limitMount = ctx.ui.mountSettingsRows(limit, { rows: limitRows() }, { signal });
 
+    const reuse = section(root, "Figures kept for reuse", "go figure! keeps the drawing code of up to 12 figures for each part of your course, on this computer only. Later figures in the same part can start from them."), reuseRow = el(doc, "div", "gf-row"), kept = el(doc, "span", "gf-help"); reuse.append(reuseRow); reuseRow.append(kept);
+    const showKept = (n: number) => { kept.textContent = `${n} ${n === 1 ? "figure" : "figures"} kept.`; clear.update({ disabled: !n }); }, clear = ctx.ui.mountButton(reuseRow, { label: "Clear", variant: "ghost", size: "sm", async onClick() { showKept(await ctx.call<number>("shelf.clear")); } }, { signal }); void ctx.call<number>("shelf").then(showKept, () => {});
+
     const motion = section(root, "Animation"), motionBox = el(doc, "div"); motion.append(motionBox);
     const motionRows = () => [{ type: "toggle" as const, key: "animations", label: "Animated figures (experimental)", description: "Play a figure after you answer its question. The frame rate can vary between figures and computers. Figures already on screen change when you open them again.", value: state.settings.animations, async onChange(v: boolean) { await save({ animations: v }); motionMount.update({ rows: motionRows() }); } }], motionMount = ctx.ui.mountSettingsRows(motionBox, { rows: motionRows() }, { signal });
 
-    const libs = section(root, "Drawing libraries", "The built-in templates need nothing installed. These add more, using programs already on your computer.");
+    const libs = section(root, "Drawing libraries", "go figure! draws with manim-web, which needs nothing installed. These add more, using programs already on your computer.");
     const reload = libraryList(libs, ctx, () => state.settings, save, signal, true);
     const add = el(doc, "div", "gf-add"); libs.append(add); add.append(el(doc, "h4", "", "Add your own"), el(doc, "p", "gf-help", "Choose a folder with a library.json file. Its scripts run on your computer with your permissions, so add only libraries you trust."));
     const row = el(doc, "div", "gf-row"), failed = el(doc, "p", "gf-status"); failed.setAttribute("role", "alert"); add.append(row, failed); let folder = "";
@@ -86,10 +89,10 @@ export function registerSettings(ctx: PluginFrontendContext) {
 export async function firstRun(ctx: PluginFrontendContext) {
   const state = await ctx.call<State>("settings"); if (ctx.signal.aborted || state.settings.setupDone) return; const save = async (change: Partial<Settings>) => { state.settings = await ctx.call<Settings>("settings.save", change); };
   const dialog = ctx.ui.openDialog({ title: "Set up go figure!", onClose: () => save({ setupDone: true }), content(container, signal) {
-    const doc = container.ownerDocument, root = el(doc, "div", "gf-settings gf-setup"); container.append(root); root.append(el(doc, "h2", "", "Set up go figure!"), el(doc, "p", "", "Questions that need a diagram will now wait for a checked figure and show it in the same card. Every step here is optional."));
-    const files = section(root, "Where are your course files?", "Diagrams and photos from these folders are used first."); folders(files, ctx.ui, "Course folder", "folder", () => state.settings.folders, next => save({ folders: next }), signal);
+    const doc = container.ownerDocument, root = el(doc, "div", "gf-settings gf-setup"); container.append(root); root.append(el(doc, "h2", "", "Set up go figure!"), el(doc, "p", "", "Questions that need a diagram will now wait for a figure that is drawn and checked for that question, and show it in the same card. Every step here is optional."));
+    const files = section(root, "Where are your course files?", "Diagrams in these folders are redrawn when a question needs them."); folders(files, ctx.ui, "Course folder", "folder", () => state.settings.folders, next => save({ folders: next }), signal);
     const given = section(root, "What are you given in exams?", "For example a formula sheet. Questions offer these files behind an arrow named Open provided notes."); folders(given, ctx.ui, "Provided file", "file", () => state.settings.sheets, next => save({ sheets: next }), signal);
-    const libs = section(root, "Which drawing libraries do you want?", "The built-in templates always work. Turn on others that are installed here."); libraryList(libs, ctx, () => state.settings, save, signal, false);
+    const libs = section(root, "Which drawing libraries do you want?", "The built-in drawing always works. Turn on others that are installed here."); libraryList(libs, ctx, () => state.settings, save, signal, false);
     ctx.ui.mountButton(root, { label: "Done", async onClick() { await save({ setupDone: true }); dialog.dispose(); } }, { signal });
   } }, { signal: ctx.signal });
 }

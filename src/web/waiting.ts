@@ -1,7 +1,7 @@
 import type { PluginFrontendContext } from "learnharness-plugin-api";
 import { PREPARE, type Progress } from "../contract.ts";
 import { clock, el, message } from "./dom.ts";
-const STAGE: Record<Progress["stage"], string> = { looking: "Looking for a figure in your course files", drawing: "Drawing the figure", reviewing: "Checking the figure", fixing: "Correcting the figure", done: "Figure ready", skipped: "Figure skipped", none: "No figure for this question" };
+const STAGE: Record<Progress["stage"], string> = { looking: "Looking for a figure in your course files", reading: "Reading the original figure", drawing: "Drawing the figure", reviewing: "Checking the figure", fixing: "Correcting the figure", done: "Figure ready", skipped: "Figure skipped", none: "No figure for this question" };
 /** The line shown in the lesson while a figure is made, with the time and a skip button. */
 export function registerWaiting(ctx: PluginFrontendContext) {
   ctx.registerToolRenderer({ toolName: PREPARE, mount(container, tool) {

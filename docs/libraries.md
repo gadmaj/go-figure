@@ -1,6 +1,6 @@
 # Adding a drawing library
 
-A library is a folder with a `library.json` file and one script for each template. The model only supplies values. go figure! checks them against your schema, then runs your script with them. Nothing the model writes is ever run.
+A library is a folder with a `library.json` file and one script for each template. The model only supplies values. go figure! checks them against your schema, then runs your script with them. No code from a model runs in a library. The code it writes for new figures runs only in the [sealed engine](design.md#the-sealed-engine).
 
 Add the folder in LearnHarness under Settings, go figure!, Drawing libraries. Its scripts run with your permissions, so add only libraries you trust.
 

@@ -1,0 +1,13 @@
+import { basics } from "./basics.ts";
+import { calculus } from "./calculus.ts";
+import { decisions } from "./decisions.ts";
+import { electrical } from "./electrical.ts";
+import { equations } from "./equations.ts";
+import { fluids } from "./fluids.ts";
+import { further } from "./further.ts";
+import { mechanics } from "./mechanics.ts";
+import { statistics } from "./statistics.ts";
+import { thermal } from "./thermal.ts";
+import type { Example } from "./types.ts";
+export type { Example } from "./types.ts";
+export const EXAMPLES: readonly Example[] = [...basics, ...mechanics, ...fluids, ...thermal, ...electrical, ...calculus, ...equations, ...decisions, ...statistics, ...further];
