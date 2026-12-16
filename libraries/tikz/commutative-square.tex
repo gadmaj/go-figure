@@ -1,0 +1,11 @@
+\documentclass[tikz,border=16pt]{standalone}
+\usetikzlibrary{arrows.meta,calc,patterns,positioning}
+\input{values.tex}
+\definecolor{paper}{HTML}{111111}\definecolor{ink}{HTML}{ECE6E2}\definecolor{blue}{HTML}{58C4DD}\definecolor{yellow}{HTML}{FFFF00}\definecolor{red}{HTML}{FC6255}\definecolor{green}{HTML}{83C167}
+\pagecolor{paper}\color{ink}
+\begin{document}
+\begin{tikzpicture}[>=Stealth,line width=1pt,font=\large]
+\node (a) at (0,3) {\gftopLeft}; \node (b) at (4.5,3) {\gftopRight}; \node (c) at (0,0) {\gfbottomLeft}; \node (d) at (4.5,0) {\gfbottomRight};
+\draw[->,blue] (a) -- (b) node[midway,above] {\gftop}; \draw[->,blue] (c) -- (d) node[midway,below] {\gfbottom}; \draw[->,yellow] (a) -- (c) node[midway,left] {\gfleft}; \draw[->,yellow] (b) -- (d) node[midway,right] {\gfright};
+\end{tikzpicture}
+\end{document}

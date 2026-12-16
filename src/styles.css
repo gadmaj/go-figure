@@ -1,0 +1,77 @@
+.gf-question { display: grid; gap: 0.75rem; }
+/* Keep the answer options in view on shorter screens. */
+.gf-figure { margin: 0; max-width: max(22rem, min(760px, 46vh * 760 / 520)); }
+.gf-panel .gf-figure { max-width: none; }
+.gf-large { width: min(1100px, 100%); margin: 0 auto; padding: 1.5rem; }
+.gf-large .gf-figure { max-width: none; }
+.gf-frame { position: relative; overflow: hidden; border-radius: 0.5rem; background: #111; }
+.gf-frame:has(.gf-stage) { aspect-ratio: 760 / 520; }
+.gf-frame:empty { display: none; }
+.gf-still { display: block; width: 100%; }
+img.gf-still { max-height: 70vh; object-fit: contain; background: #fff; }
+.gf-still svg { display: block; width: 100%; height: auto; }
+.gf-stage, .gf-labels { position: absolute; inset: 0; }
+.gf-labels { pointer-events: none; }
+.gf-stage canvas, .gf-labels svg { display: block; width: 100% !important; height: 100% !important; }
+.gf-bar, .gf-row, .gf-playbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.gf-bar { margin-top: 0.5rem; }
+.gf-playbar { flex-wrap: nowrap; margin-top: 0.5rem; }
+.gf-time { flex: 1; min-width: 0; accent-color: var(--foreground, #e6e6e6); }
+.gf-values { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
+.gf-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; }
+.gf-credit, .gf-help, .gf-note, .gf-clock { color: var(--muted-foreground, #8d8d8d); font-size: 0.8125rem; line-height: 1.45; }
+.gf-credit { margin-top: 0.375rem; }
+.gf-status { margin: 0.375rem 0 0; font-size: 0.8125rem; color: var(--muted-foreground, #8d8d8d); }
+.gf-status[role="alert"] { color: var(--lh-error, #e5695e); }
+.gf-status:empty { display: none; }
+.gf-answer { display: grid; gap: 0.75rem; }
+.gf-written { padding: 0.625rem 0.75rem; border: 1px solid var(--border, #434343); border-radius: 0.5rem; }
+.gf-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.375rem 0; font-size: 0.875rem; }
+.gf-clock { font-variant-numeric: tabular-nums; }
+.gf-panel { display: grid; gap: 0.75rem; padding: 0.75rem; }
+.gf-section { margin: 1rem 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+.gf-item { padding-bottom: 1rem; }
+.gf-item-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.375rem; font-size: 0.8125rem; }
+.gf-settings { display: grid; gap: 2rem; max-width: 46rem; }
+.gf-setup { gap: 1.25rem; }
+.gf-settings h2, .gf-settings h3, .gf-settings h4, .gf-settings p { margin: 0; }
+.gf-setup h2 { font-size: 1.125rem; font-weight: 600; }
+.gf-set { display: grid; gap: 0.5rem; }
+.gf-set h3 { font-size: 0.9375rem; font-weight: 600; }
+.gf-set h4 { font-size: 0.875rem; font-weight: 600; }
+.gf-row > input, .gf-row > :has(> input[type="text"]) { flex: 1; min-width: 12rem; }
+.gf-folders { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.gf-folders li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.gf-settings code { font-size: 0.75rem; overflow-wrap: anywhere; }
+.gf-library { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; border-bottom: 1px solid var(--border, #434343); font-size: 0.875rem; }
+.gf-model { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
+.gf-add { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.gf-link { font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; }
+.gf-settings [hidden], .gf-answer [hidden] { display: none; }
+.gf-notes { display: grid; gap: 0.5rem; }
+.gf-note { display: grid; gap: 0.5rem; }
+.gf-notes button, .gf-note > button { justify-self: start; }
+.gf-note-view { max-height: 60vh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border, #434343); border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; }
+.gf-note-html { padding: 0; overflow: hidden; background: #fff; }
+.gf-note-html iframe { display: block; width: 100%; height: 60vh; border: 0; }
+.gf-note-pdf, .gf-note-image { display: grid; gap: 0.5rem; padding: 0.5rem; }
+.gf-note-pdf img { width: 100%; min-height: 12rem; background: #fff; color: #222; }
+.gf-note-image img { max-width: 100%; }
+.gf-note-full { width: min(1200px, 100%); margin: 0 auto; padding: 1rem; }
+.gf-note-full .gf-note-view { max-height: none; }
+.gf-note-full .gf-note-html iframe { height: calc(100vh - 7rem); }
+.gf-note-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
+.gf-note-figure { border-radius: 0.375rem; overflow: hidden; }
+.gf-note-figure svg { display: block; width: 100%; height: auto; }
+.gf-pt-scroll { overflow-x: auto; margin-bottom: 0.75rem; }
+.gf-pt { display: grid; grid-template-columns: repeat(18, minmax(2.35rem, 1fr)); grid-template-rows: repeat(7, auto) 0.5rem auto auto; gap: 2px; min-width: 44rem; }
+.gf-el { display: grid; gap: 1px; padding: 3px 2px; border-radius: 3px; background: var(--gf-family, #3a3a3a); color: #f2f2f2; text-align: center; line-height: 1.1; cursor: default; }
+.gf-el span { font-size: 0.5625rem; font-variant-numeric: tabular-nums; }
+.gf-el b { font-size: 0.875rem; font-weight: 600; }
+.gf-el:hover { outline: 2px solid currentColor; outline-offset: -2px; }
+.gf-gap { place-content: center; font-size: 0.5625rem; background: none; color: inherit; }
+.gf-alkali { --gf-family: #7a3030; } .gf-alkaline { --gf-family: #75481f; } .gf-transition { --gf-family: #2f4a6e; } .gf-metal { --gf-family: #3d5560; } .gf-metalloid { --gf-family: #5a5a22; }
+.gf-nonmetal { --gf-family: #28593a; } .gf-halogen { --gf-family: #1f5a5a; } .gf-noble { --gf-family: #553a72; } .gf-lanthanide { --gf-family: #6a3457; } .gf-actinide { --gf-family: #663f3f; }
+.gf-pt-big { grid-area: 1 / 4 / 4 / 13; display: flex; align-items: center; gap: 0.75rem; padding-left: 0.75rem; }
+.gf-pt-big > div { display: grid; gap: 1px; font-size: 0.8125rem; line-height: 1.3; }
+.gf-pt-symbol { font-size: 2.5rem; font-weight: 600; min-width: 3.5rem; text-align: center; }

@@ -1,0 +1,14 @@
+\documentclass[tikz,border=16pt]{standalone}
+\usetikzlibrary{arrows.meta,calc,patterns,positioning}
+\input{values.tex}
+\definecolor{paper}{HTML}{111111}\definecolor{ink}{HTML}{ECE6E2}\definecolor{blue}{HTML}{58C4DD}\definecolor{yellow}{HTML}{FFFF00}\definecolor{red}{HTML}{FC6255}\definecolor{green}{HTML}{83C167}
+\pagecolor{paper}\color{ink}
+\begin{document}
+\begin{tikzpicture}[>=Stealth,line width=1pt,font=\large]
+\draw[fill=blue!35!paper,draw=blue] (0,0) rectangle (9,.35); \draw[fill=ink!25!paper] (0.15,0) -- ++(-.4,-.7) -- ++(.8,0) -- cycle; \draw[fill=ink!25!paper] (8.85,-.35) circle (.33);
+\draw (-.6,-.72) -- (.9,-.72); \draw (8.1,-.72) -- (9.6,-.72); \pgfmathsetmacro\p{9*\gfposition}\pgfmathsetmacro\d{\gflength*\gfposition}
+\draw[->,red,line width=2pt] (\p,2) -- (\p,.4) node[pos=0,above] {\gfload};
+\draw[<->,line width=.7pt] (0,-1.5) -- (\p,-1.5) node[midway,below] {\pgfmathprintnumber{\d} m}; \draw[<->,line width=.7pt] (0,-2.4) -- (9,-2.4) node[midway,below] {\pgfmathprintnumber{\gflength} m};
+\ifnum\gfshowReactions=1 \draw[->,green,line width=2pt] (0.15,-2.2) -- (0.15,-.85) node[pos=0,left] {$R_A$}; \draw[->,green,line width=2pt] (8.85,-2.2) -- (8.85,-.85) node[pos=0,right] {$R_B$}; \fi
+\end{tikzpicture}
+\end{document}

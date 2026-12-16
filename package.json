@@ -38,6 +38,7 @@
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "learnharness-plugin-api": "file:.sdk",
+    "puppeteer-core": "^25.16.0",
     "three": "0.186.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"

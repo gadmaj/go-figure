@@ -1,0 +1,204 @@
+{
+  "id": "matlab",
+  "name": "MATLAB",
+  "description": "Control, phase portrait and surface figures, drawn by your own MATLAB. Each figure takes about 20 seconds more.",
+  "homepage": "https://www.mathworks.com/products/matlab.html",
+  "runner": "matlab",
+  "templates": [
+    {
+      "id": "second-order-step",
+      "title": "Step response of a second-order system",
+      "subject": "signals",
+      "use": "Unit step response for a natural frequency and up to four damping ratios.",
+      "file": "gf_second_order_step.m",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "naturalFrequency",
+          "damping",
+          "showLegend"
+        ],
+        "properties": {
+          "naturalFrequency": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 100,
+            "description": "rad/s"
+          },
+          "damping": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "showLegend": {
+            "type": "boolean",
+            "description": "False when the learner must match curves to damping."
+          }
+        }
+      },
+      "example": {
+        "naturalFrequency": 2,
+        "damping": [
+          0.2,
+          0.7,
+          1,
+          2
+        ],
+        "showLegend": true
+      }
+    },
+    {
+      "id": "bode-plot",
+      "title": "Bode magnitude and phase",
+      "subject": "signals",
+      "use": "Frequency response of a transfer function given by its polynomial coefficients.",
+      "file": "gf_bode_plot.m",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "numerator",
+          "denominator",
+          "fromDecade",
+          "toDecade"
+        ],
+        "properties": {
+          "numerator": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000.0,
+              "maximum": 1000000.0
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "denominator": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000.0,
+              "maximum": 1000000.0
+            },
+            "minItems": 2,
+            "maxItems": 7
+          },
+          "fromDecade": {
+            "type": "number",
+            "minimum": -4,
+            "maximum": 4
+          },
+          "toDecade": {
+            "type": "number",
+            "minimum": -3,
+            "maximum": 6
+          }
+        }
+      },
+      "example": {
+        "numerator": [
+          10
+        ],
+        "denominator": [
+          1,
+          1,
+          10
+        ],
+        "fromDecade": -1,
+        "toDecade": 2
+      }
+    },
+    {
+      "id": "phase-portrait",
+      "title": "Phase portrait of a linear system",
+      "subject": "linear-algebra",
+      "use": "Trajectories of x' = Ax for a 2 by 2 matrix: nodes, saddles, spirals and centres.",
+      "file": "gf_phase_portrait.m",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "properties": {
+          "a": {
+            "type": "number",
+            "minimum": -5,
+            "maximum": 5
+          },
+          "b": {
+            "type": "number",
+            "minimum": -5,
+            "maximum": 5
+          },
+          "c": {
+            "type": "number",
+            "minimum": -5,
+            "maximum": 5
+          },
+          "d": {
+            "type": "number",
+            "minimum": -5,
+            "maximum": 5
+          }
+        }
+      },
+      "example": {
+        "a": -0.5,
+        "b": 2,
+        "c": -2,
+        "d": -0.5
+      }
+    },
+    {
+      "id": "surface-plot",
+      "title": "Shaded surface",
+      "subject": "calculus",
+      "use": "Lit 3D surface: peaks, saddle, ripple or paraboloid.",
+      "file": "gf_surface_plot.m",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "surface",
+          "azimuth",
+          "elevation"
+        ],
+        "properties": {
+          "surface": {
+            "enum": [
+              "peaks",
+              "saddle",
+              "ripple",
+              "paraboloid"
+            ]
+          },
+          "azimuth": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "elevation": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 85
+          }
+        }
+      },
+      "example": {
+        "surface": "ripple",
+        "azimuth": -37,
+        "elevation": 35
+      }
+    }
+  ]
+}

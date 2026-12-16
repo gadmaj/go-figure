@@ -1,0 +1,167 @@
+{
+  "id": "tikz",
+  "name": "TikZ",
+  "description": "Technical line drawings, typeset by LuaLaTeX on your computer.",
+  "homepage": "https://tikz.dev",
+  "runner": "latex",
+  "requires": [
+    "tikz"
+  ],
+  "templates": [
+    {
+      "id": "pulley",
+      "title": "Two masses over a pulley",
+      "subject": "mechanics",
+      "use": "Atwood machine: two hanging masses on a rope over a pulley, with optional forces.",
+      "file": "pulley.tex",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "left",
+          "right",
+          "showForces"
+        ],
+        "properties": {
+          "left": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "right": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "showForces": {
+            "type": "boolean"
+          }
+        }
+      },
+      "example": {
+        "left": "3 kg",
+        "right": "5 kg",
+        "showForces": true
+      }
+    },
+    {
+      "id": "simply-supported-beam",
+      "title": "Simply supported beam",
+      "subject": "mechanics",
+      "use": "Beam on a pin and a roller with one point load; optional reaction arrows.",
+      "file": "simply-supported-beam.tex",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "length",
+          "position",
+          "load",
+          "showReactions"
+        ],
+        "properties": {
+          "length": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "m"
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 0.95,
+            "description": "Load position as a fraction of the length"
+          },
+          "load": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "showReactions": {
+            "type": "boolean",
+            "description": "False when the learner must find them."
+          }
+        }
+      },
+      "example": {
+        "length": 6,
+        "position": 0.4,
+        "load": "12 kN",
+        "showReactions": false
+      }
+    },
+    {
+      "id": "commutative-square",
+      "title": "Commutative square",
+      "subject": "linear-algebra",
+      "use": "Four objects and four maps in a square.",
+      "file": "commutative-square.tex",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "topLeft",
+          "topRight",
+          "bottomLeft",
+          "bottomRight",
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "properties": {
+          "topLeft": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "topRight": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "bottomLeft": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "bottomRight": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "top": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "bottom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "left": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "right": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          }
+        }
+      },
+      "example": {
+        "topLeft": "V",
+        "topRight": "W",
+        "bottomLeft": "V'",
+        "bottomRight": "W'",
+        "top": "T",
+        "bottom": "T'",
+        "left": "P",
+        "right": "Q"
+      }
+    }
+  ]
+}

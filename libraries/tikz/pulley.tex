@@ -1,0 +1,14 @@
+\documentclass[tikz,border=16pt]{standalone}
+\usetikzlibrary{arrows.meta,calc,patterns,positioning}
+\input{values.tex}
+\definecolor{paper}{HTML}{111111}\definecolor{ink}{HTML}{ECE6E2}\definecolor{blue}{HTML}{58C4DD}\definecolor{yellow}{HTML}{FFFF00}\definecolor{red}{HTML}{FC6255}\definecolor{green}{HTML}{83C167}
+\pagecolor{paper}\color{ink}
+\begin{document}
+\begin{tikzpicture}[>=Stealth,line width=1pt,font=\large]
+\draw (-1.6,3.4) -- (1.6,3.4); \foreach \x in {-1.5,-1.2,...,1.5} \draw[line width=.5pt] (\x,3.4) -- ++(.2,.25);
+\draw (0,3.4) -- (0,2.2); \draw[fill=blue!35!paper,draw=blue] (0,2.2) circle (.9); \fill (0,2.2) circle (.07);
+\draw (-.9,2.2) -- (-.9,-.3); \draw (.9,2.2) -- (.9,-1.5);
+\node[draw=yellow,fill=yellow!25!paper,minimum width=1.5cm,minimum height=1.1cm] at (-.9,-.85) {\gfleft}; \node[draw=green,fill=green!25!paper,minimum width=1.5cm,minimum height=1.1cm] at (.9,-2.05) {\gfright};
+\ifnum\gfshowForces=1 \draw[->,red,line width=1.6pt] (-.9,-1.4) -- ++(0,-1) node[left] {$m_1g$}; \draw[->,red,line width=1.6pt] (.9,-2.6) -- ++(0,-1) node[right] {$m_2g$}; \draw[->,blue,line width=1.6pt] (-.9,-.3) -- ++(0,1.1) node[left] {$T$}; \draw[->,blue,line width=1.6pt] (.9,-1.5) -- ++(0,1.1) node[right] {$T$}; \fi
+\end{tikzpicture}
+\end{document}

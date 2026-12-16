@@ -1,13 +1,17 @@
 // Turns a template's numbers and switches into controls, so a learner can change the figure.
 import type { Template } from "../templates/types.ts";
 type Schema = { type?: string; properties?: Record<string, Schema>; items?: Schema; minimum?: number; maximum?: number };
-export interface Control { path: (string | number)[]; label: string; kind: "number" | "integer" | "boolean"; min: number; max: number; value: number | boolean }
+export interface Control { path: (string | number)[]; label: string; kind: "number" | "integer" | "boolean"; min: number; max: number; step: number; value: number | boolean }
 const words = (name: string | number) => typeof name === "number" ? String(name + 1) : name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([a-z])(\d)/g, "$1 $2").toLowerCase();
 export function controls(template: Template, values: unknown, limit = 12): Control[] {
   const out: Control[] = [], visit = (s: Schema | undefined, v: unknown, path: (string | number)[]) => {
     if (!s || out.length >= limit) return;
-    if (typeof v === "boolean") out.push({ path, label: path.map(words).join(" "), kind: "boolean", min: 0, max: 1, value: v });
-    else if (typeof v === "number" && s.minimum !== undefined && s.maximum !== undefined) out.push({ path, label: path.map(words).join(" "), kind: s.type === "integer" ? "integer" : "number", min: s.minimum, max: s.maximum, value: v });
+    if (typeof v === "boolean") out.push({ path, label: path.map(words).join(" "), kind: "boolean", min: 0, max: 1, step: 1, value: v });
+    else if (typeof v === "number" && s.minimum !== undefined && s.maximum !== undefined) {
+      // Sliders accept only min + a whole number of steps, so start the range where the current value fits.
+      const step = s.type === "integer" ? 1 : 10 ** Math.floor(Math.log10((s.maximum - s.minimum) / 100)), min = Number((v - Math.floor((v - s.minimum) / step + 1e-9) * step).toPrecision(12));
+      out.push({ path, label: path.map(words).join(" "), kind: s.type === "integer" ? "integer" : "number", min, max: s.maximum, step, value: v });
+    }
     else if (Array.isArray(v)) v.forEach((x, i) => visit(s.items, x, [...path, i]));
     else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) visit(s.properties?.[k], x, [...path, k]);
   };

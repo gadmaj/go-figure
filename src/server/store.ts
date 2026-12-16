@@ -16,7 +16,7 @@ export class Store {
     writeFile(path.join(folder, "figure.json"), JSON.stringify(record, null, 2));
   }
   get(id: string): FigureRecord | undefined { return ID.test(id) ? readJson<FigureRecord>(path.join(this.folder(id), "figure.json")) : undefined; }
-  mark(id: string, change: Partial<Pick<FigureRecord, "answered" | "posed">>) { const record = this.get(id); if (record) this.save({ ...record, ...change }); }
+  mark(id: string, change: Partial<Pick<FigureRecord, "answered">>) { const record = this.get(id); if (record) this.save({ ...record, ...change }); }
   view(id: string): FigureView {
     const record = this.get(id); if (!record) throw new Error("This figure was deleted.");
     const { brief: _, ...rest } = record, svg = path.join(this.folder(id), "figure.svg");

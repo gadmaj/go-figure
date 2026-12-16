@@ -34,7 +34,7 @@ async function open(id: string) {
   play.onclick = () => player?.toggle(); time.oninput = () => player?.seek(Number(time.value) / 1000);
   $("sliders").replaceChildren(...controls(template, values).map(c => {
     const label = el("label", "", c.kind === "boolean" ? "check" : ""), input = el("input"), name = el("span", c.label), shown = el("output", String(c.value));
-    if (c.kind === "boolean") { input.type = "checkbox"; input.checked = c.value as boolean; label.append(input, name); } else { input.type = "range"; input.min = String(c.min); input.max = String(c.max); input.step = c.kind === "integer" ? "1" : String(Number(((c.max - c.min) / 200).toPrecision(1))); input.value = String(c.value); label.append(name, shown, input); }
+    if (c.kind === "boolean") { input.type = "checkbox"; input.checked = c.value as boolean; label.append(input, name); } else { input.type = "range"; input.min = String(c.min); input.max = String(c.max); input.step = String(c.step); input.value = String(c.value); label.append(name, shown, input); }
     input.oninput = () => { const next = change(values, c.path, c.kind === "boolean" ? input.checked : Number(input.value)), no = refusal(template, next); shown.textContent = input.value; $("v-error").textContent = no ?? ""; if (no) return; try { player!.update(next); values = next; $("v-values").textContent = JSON.stringify(values, null, 2); } catch (error) { $("v-error").textContent = (error as Error).message; } };
     return label;
   }));

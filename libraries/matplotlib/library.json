@@ -1,0 +1,502 @@
+{
+  "id": "matplotlib",
+  "name": "Matplotlib",
+  "description": "Charts of measured data, drawn by Python on your computer.",
+  "homepage": "https://matplotlib.org",
+  "runner": "python",
+  "requires": [
+    "matplotlib",
+    "numpy"
+  ],
+  "templates": [
+    {
+      "id": "line-chart",
+      "title": "Line chart of data",
+      "subject": "signals",
+      "use": "Up to five measured data series against a shared axis, optionally with error bars or log scales.",
+      "file": "line_chart.py",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "xLabel",
+          "yLabel",
+          "series",
+          "logX",
+          "logY",
+          "markers"
+        ],
+        "properties": {
+          "xLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "yLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "x",
+                "y"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 24
+                },
+                "x": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -1000000.0,
+                    "maximum": 1000000.0
+                  },
+                  "minItems": 2,
+                  "maxItems": 60
+                },
+                "y": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -1000000.0,
+                    "maximum": 1000000.0
+                  },
+                  "minItems": 2,
+                  "maxItems": 60
+                },
+                "error": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000.0
+                  },
+                  "minItems": 2,
+                  "maxItems": 60
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "logX": {
+            "type": "boolean"
+          },
+          "logY": {
+            "type": "boolean"
+          },
+          "markers": {
+            "type": "boolean"
+          }
+        }
+      },
+      "example": {
+        "xLabel": "million steps",
+        "yLabel": "average return",
+        "series": [
+          {
+            "name": "stochastic",
+            "x": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10
+            ],
+            "y": [
+              100,
+              900,
+              2400,
+              4100,
+              5200,
+              5900
+            ],
+            "error": [
+              50,
+              200,
+              400,
+              500,
+              400,
+              300
+            ]
+          },
+          {
+            "name": "deterministic",
+            "x": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10
+            ],
+            "y": [
+              100,
+              700,
+              1500,
+              2300,
+              3100,
+              3400
+            ],
+            "error": [
+              50,
+              300,
+              700,
+              900,
+              900,
+              900
+            ]
+          }
+        ],
+        "logX": false,
+        "logY": false,
+        "markers": false
+      }
+    },
+    {
+      "id": "histogram",
+      "title": "Histogram",
+      "subject": "signals",
+      "use": "Distribution of up to 400 measured values, with an optional mean line.",
+      "file": "histogram.py",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "values",
+          "bins",
+          "xLabel",
+          "showMean"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000.0,
+              "maximum": 1000000.0
+            },
+            "minItems": 5,
+            "maxItems": 400
+          },
+          "bins": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 40
+          },
+          "xLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "showMean": {
+            "type": "boolean",
+            "description": "False when the learner must find it."
+          }
+        }
+      },
+      "example": {
+        "values": [
+          4.1,
+          4.4,
+          4.6,
+          4.8,
+          4.9,
+          5,
+          5,
+          5.1,
+          5.2,
+          5.2,
+          5.3,
+          5.5,
+          5.6,
+          5.9,
+          6.4
+        ],
+        "bins": 6,
+        "xLabel": "grain size (µm)",
+        "showMean": true
+      }
+    },
+    {
+      "id": "box-plot",
+      "title": "Box plot",
+      "subject": "signals",
+      "use": "Compare the spread of two to six groups of measurements.",
+      "file": "box_plot.py",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "groups",
+          "yLabel"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "values"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 18
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -1000000.0,
+                    "maximum": 1000000.0
+                  },
+                  "minItems": 4,
+                  "maxItems": 100
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "yLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      },
+      "example": {
+        "groups": [
+          {
+            "name": "as cast",
+            "values": [
+              210,
+              220,
+              232,
+              240,
+              251,
+              300
+            ]
+          },
+          {
+            "name": "annealed",
+            "values": [
+              150,
+              160,
+              166,
+              171,
+              180,
+              185
+            ]
+          }
+        ],
+        "yLabel": "yield strength (MPa)"
+      }
+    },
+    {
+      "id": "scatter-fit",
+      "title": "Scatter plot with a fitted line",
+      "subject": "signals",
+      "use": "Measured points with an optional least-squares line.",
+      "file": "scatter_fit.py",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y",
+          "xLabel",
+          "yLabel",
+          "showFit"
+        ],
+        "properties": {
+          "x": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000.0,
+              "maximum": 1000000.0
+            },
+            "minItems": 3,
+            "maxItems": 200
+          },
+          "y": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000.0,
+              "maximum": 1000000.0
+            },
+            "minItems": 3,
+            "maxItems": 200
+          },
+          "xLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "yLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "showFit": {
+            "type": "boolean",
+            "description": "False when the learner must judge the trend."
+          }
+        }
+      },
+      "example": {
+        "x": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "y": [
+          0.2,
+          1.9,
+          4.2,
+          5.8,
+          8.1,
+          9.7
+        ],
+        "xLabel": "strain (%)",
+        "yLabel": "stress (MPa)",
+        "showFit": true
+      }
+    },
+    {
+      "id": "contour-map",
+      "title": "Contour map of a two-variable function",
+      "subject": "calculus",
+      "use": "Level curves of a quadratic, saddle, Gaussian or wave surface, with optional gradient arrows.",
+      "file": "contour_map.py",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "surface",
+          "a",
+          "b",
+          "showGradient",
+          "showValues"
+        ],
+        "properties": {
+          "surface": {
+            "enum": [
+              "quadratic",
+              "saddle",
+              "gaussian",
+              "waves"
+            ]
+          },
+          "a": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5,
+            "description": "Scale along x"
+          },
+          "b": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5,
+            "description": "Scale along y"
+          },
+          "showGradient": {
+            "type": "boolean"
+          },
+          "showValues": {
+            "type": "boolean"
+          }
+        }
+      },
+      "example": {
+        "surface": "quadratic",
+        "a": 1,
+        "b": 3,
+        "showGradient": true,
+        "showValues": true
+      }
+    },
+    {
+      "id": "bar-chart",
+      "title": "Bar chart",
+      "subject": "signals",
+      "use": "Compare one value across up to twelve named categories.",
+      "file": "bar_chart.py",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "names",
+          "values",
+          "yLabel",
+          "showValues"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000.0,
+              "maximum": 1000000.0
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "yLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "showValues": {
+            "type": "boolean"
+          }
+        }
+      },
+      "example": {
+        "names": [
+          "Al",
+          "Cu",
+          "Fe",
+          "Ti"
+        ],
+        "values": [
+          69,
+          117,
+          211,
+          116
+        ],
+        "yLabel": "Young's modulus (GPa)",
+        "showValues": true
+      }
+    }
+  ]
+}
