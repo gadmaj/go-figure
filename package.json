@@ -10,7 +10,8 @@
     "test": "tsx --test tests/*.test.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "sheet": "tsx tools/sheet.ts"
+    "sheet": "tsx tools/sheet.ts",
+    "site": "node tools/site.mjs"
   },
   "repository": {
     "type": "git",

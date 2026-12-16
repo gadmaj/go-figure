@@ -1,7 +1,7 @@
 // Settings shared by the release build and the browser tests.
 /** Parts of manim-web that go figure! never uses: video, PDF and Lottie export,
  * its own MathJax, and model loaders. Leaving them out keeps 14 MB out of the ZIP. */
-const UNUSED = /^\.\/(MathJaxBundle|lottie|html2canvas|jspdf|index\.es|mp4-muxer|webm-muxer|GLTFLoader|OBJLoader|MTLLoader|STLLoader|wasm-pack-shim|compiler|renderer|global-compiler|global-renderer|esm|lib)-/;
+const UNUSED = /^\.\/(MathJaxBundle|lottie|html2canvas|jspdf\.es\.min|purify\.es|index\.es|mp4-muxer|webm-muxer|GLTFLoader|OBJLoader|MTLLoader|STLLoader|wasm-pack-shim|compiler|renderer|global-compiler|global-renderer|esm|lib)-/;
 const skip = {
   name: "skip-unused",
   setup(build) {

@@ -9,7 +9,7 @@ const UNIT = 54; // figure pixels per manim unit
 class Figure extends Mobject {
   canvas!: Canvas;
   private mesh?: THREE.Mesh;
-  constructor(readonly template: Template, readonly values: unknown, private readonly labels: (canvas: Canvas) => void) { super(); this.show(0); }
+  constructor(readonly template: Template, public values: unknown, private readonly labels: (canvas: Canvas) => void) { super(); this.show(0); }
   show(t: number) {
     this.canvas = render(this.template, this.values, t);
     if (this.mesh) this.fill(this.mesh.geometry);
@@ -32,7 +32,7 @@ class Figure extends Mobject {
 }
 class Run extends Animation<Figure> { override interpolate(alpha: number) { this.mobject.show(alpha); } }
 
-export interface Player { toggle(): void; seek(t: number): void; dispose(): void }
+export interface Player { toggle(): void; seek(t: number): void; /** Redraw with other values. Throws, keeping the old ones, when they cannot be drawn. */ update(values: unknown): void; dispose(): void }
 /** Play a template in `host`. Labels go to an SVG layer above the drawing so text stays sharp. */
 export function createPlayer(host: HTMLElement, template: Template, values: unknown, start: number, onTime: (t: number, playing: boolean) => void): Player {
   const doc = host.ownerDocument, stage = doc.createElement("div"), text = doc.createElement("div"); stage.className = "gf-stage"; text.className = "gf-labels"; host.append(stage, text);
@@ -49,6 +49,7 @@ export function createPlayer(host: HTMLElement, template: Template, values: unkn
   return {
     toggle() { playing = !playing; if (playing) { if (time >= 1) time = 0; previous = performance.now(); frame = requestAnimationFrame(tick); } onTime(time, playing); },
     seek(t) { playing = false; cancelAnimationFrame(frame); time = Math.min(1, Math.max(0, t)); draw(); },
+    update(next) { const old = figure.values; figure.values = next; try { draw(); } catch (error) { figure.values = old; draw(); throw error; } },
     dispose() { if (disposed) return; disposed = true; cancelAnimationFrame(frame); figure.dispose(); scene.dispose(); stage.remove(); text.remove(); },
   };
 }
